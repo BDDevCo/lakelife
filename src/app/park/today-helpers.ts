@@ -508,6 +508,20 @@ export interface TaskFacts {
    * query.
    */
   holdoverLots: string[];
+  /**
+   * WHAT ONE UNSIGNED HOUSEHOLD COSTS A MONTH — the active monthly per-lot
+   * fee, in dollars. Null when the fee read dropped.
+   *
+   * The card above named the lots and never the money. The sentence that does
+   * mention it is on the fees screen, and the readiness row frames the same
+   * fact as "N still lack an email or a number the office can ring" — a
+   * contact chore. Three screens, a third of the fact each, and the one number
+   * that would make him act on it nowhere.
+   *
+   * Null rather than 0 on a failed read, because $0.00 here would read as "an
+   * unsigned household costs nothing", which is the opposite of the point.
+   */
+  holdoverFeePerLotMonthly: number | null;
   /** Rent changes whose notice period is about to make the date impossible. */
   pendingRentChanges: {
     id: string; lotNumber: string; effectiveOn: string;
@@ -946,6 +960,23 @@ export function generateTasks(f: TaskFacts): Task[] {
   // line for it a household can sit unsigned indefinitely with nothing saying so.
   if (f.holdoverLots.length > 0) {
     const n = f.holdoverLots.length;
+    // THE MONEY, IN THE CARD. A fee is withheld from every inherited tenancy
+    // (fee-helpers feesForTenancy) and that is right — nobody agreed to it —
+    // but the withholding was invisible: this card talked about an agreement
+    // cap. At The Haven the figure is $142.53 a household a month, so four
+    // unsigned households is $570.12 a month he believes he is billing.
+    const perLot = f.holdoverFeePerLotMonthly;
+    const feeSaid =
+      perLot != null && perLot > 0
+        ? ` That's ${money(perLot * n)} a month of fees not billed` +
+          `${n === 1 ? "" : ` (${money(perLot)} each)`} until they do.`
+        : "";
+    // AND IT STOPS BEING THE LAST THING ON THE SCREEN once the park is billing.
+    // Before cutover an unsigned household is just the takeover's open list.
+    // From the first billed month it is money going uncollected every run, so
+    // it rises and it stays put: a dismissal never expired, so one tap in
+    // December would have hidden this through the whole of 2027.
+    const billing = f.cutoverOn != null && f.today >= f.cutoverOn;
     out.push({
       key: `unsigned_lease:${f.parkId}`,
       title: `${n} ${n === 1 ? "household hasn't" : "households haven't"} signed the new lease`,
@@ -955,13 +986,14 @@ export function generateTasks(f: TaskFacts): Task[] {
       // how to change that. The control is named here by its own label.
       detail:
         `${n === 1 ? "Lot" : "Lots"} ${f.holdoverLots.join(", ")} — still on the ` +
-        `arrangement they already had, so your agreement cap doesn't apply to them yet. ` +
-        `When one signs your new lease, record it from their row on the rent roll ` +
-        `('${SIGNED_LEASE_LABEL}').`,
-      urgency: "whenever",
+        `arrangement they already had, so your agreement cap doesn't apply to them yet.` +
+        feeSaid +
+        ` When one signs your new lease, record it from their row on the rent roll ` +
+        `('${SIGNED_LEASE_LABEL}'). They need an email and a phone number on file first.`,
+      urgency: billing ? "soon" : "whenever",
       dueOn: null,
       href: "/park",
-      canDismiss: true,
+      canDismiss: !billing,
     });
   }
 
@@ -1251,7 +1283,20 @@ export function visibleTasks(
   return tasks.filter((t) => {
     const st = byKey.get(t.key);
     if (!st) return true;
-    if (st.dismissedAt) return false;
+    /**
+     * A DISMISSAL CANNOT OUTLIVE THE TASK'S DISMISSIBILITY.
+     *
+     * `dismissed_at` is a permanent fact about a KEY, and several cards change
+     * their minds about being dismissible as the facts change — the lapsed
+     * agreements card, the season one, and the unsigned-lease card, which goes
+     * from "the takeover's open list" before cutover to money going
+     * uncollected on every run after it.
+     *
+     * So a card he reasonably put away in December came back as something that
+     * mattered in January, and stayed hidden, for ever. A task that says it
+     * cannot be dismissed is a task no earlier dismissal may hide.
+     */
+    if (st.dismissedAt && t.canDismiss) return false;
     // A snooze EXPIRES. Something he put off is not something he decided
     // against, and the difference matters a month later.
     if (st.snoozedUntil && st.snoozedUntil > today) return false;

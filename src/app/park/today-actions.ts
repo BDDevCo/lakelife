@@ -523,7 +523,7 @@ export async function getToday(parkId: string): Promise<TodayView | null> {
       )
     : ([] as Record<string, unknown>[]);
 
-  const [costsRes, rentChangesRes, statesRes, noteRes, visitsRes] =
+  const [costsRes, rentChangesRes, statesRes, noteRes, visitsRes, feesRes] =
     await Promise.all([
       admin.from("park_costs").select("id, category, amount_paid, allocated_total, park_absorbed, denominator_lots, payer_lots, allocation_method").eq("park_id", parkId),
       // lot_rent_changes keys on park_id and RESERVATION_id — it has no
@@ -542,6 +542,15 @@ export async function getToday(parkId: string): Promise<TodayView | null> {
       // Who is on the land today — the visits board's own view, so the one
       // line here and the board agree about what a visit is.
       admin.from("park_site_visits").select("crew").eq("park_id", parkId).eq("visit_date", today),
+      // WHAT AN UNSIGNED HOUSEHOLD COSTS A MONTH. The holdover card named the
+      // lots and never the money, while the sentence that mentions the money
+      // lives on the fees screen and the readiness row frames the same fact as
+      // a contact-details chore — three screens each holding a third of it.
+      // Only the shape that can actually bill: monthly, all_lots/long_term
+      // (statement-helpers skips every other cadence, so counting them here
+      // would quote income nothing raises).
+      admin.from("park_fees").select("amount, cadence, applies_to, active")
+        .eq("park_id", parkId).eq("active", true),
     ]);
   const costs = mustRead("your costs", costsRes);
   // A failed read here would print no line — and the line's absence is what
@@ -552,6 +561,16 @@ export async function getToday(parkId: string): Promise<TodayView | null> {
   // brings back every chore he has already decided against.
   const states = mustRead("the tasks you've put off", statesRes);
   const noteRows = mustRead("your notes", noteRes);
+  // SOFT. The holdover card is worth showing without the money if this read
+  // drops; what it must never do is print $0.00, which would read as "an
+  // unsigned household costs nothing" — the precise opposite of the point.
+  // Null means unknown, and the card then says the lots without a figure.
+  const feeRows = feesRes.error ? null : (feesRes.data ?? []);
+  if (feesRes.error) console.error("[park today] fee read failed", feesRes.error.message);
+  const holdoverFeePerLotMonthly = feeRows == null ? null : feeRows
+    .filter((f) => (f.cadence as string) === "monthly")
+    .filter((f) => ["all_lots", "long_term"].includes(f.applies_to as string))
+    .reduce((sum, f) => sum + Number(f.amount ?? 0), 0);
 
   // What recurs here, and what has already been entered for this month. A
   // category with a cost inside the month is done — matched on category rather
@@ -659,6 +678,7 @@ export async function getToday(parkId: string): Promise<TodayView | null> {
     // 10 December for 1 January is still current on the old row on the
     // 20th. `chains` (built above for the renewal card) knows the later
     // link; holdoverLotsOf leaves those off.
+    holdoverFeePerLotMonthly,
     holdoverLots: holdoverLotsOf(
       stays.map((s) => ({
         park_lot_id: s.park_lot_id as string,
