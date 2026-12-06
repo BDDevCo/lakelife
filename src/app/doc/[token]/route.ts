@@ -40,7 +40,9 @@ export async function GET(
 
   const { data: delivery, error } = await admin
     .from("park_document_deliveries")
-    .select("id, opened_at, park_documents(storage_path, title)")
+    // `channel` because every delivery now carries a token, not just an
+    // emailed one — see the stamp below.
+    .select("id, opened_at, channel, park_documents(storage_path, title)")
     .eq("token", token)
     .maybeSingle();
 
@@ -90,7 +92,16 @@ export async function GET(
   // Stamped only AFTER the file is known to be servable — recording that
   // somebody opened a document we then failed to show them would be a false
   // entry in the one log that exists to be relied on.
-  if (delivery.opened_at == null) {
+  //
+  // AND ONLY FOR AN EMAILED DELIVERY. Every delivery now carries a token so a
+  // hand-delivered lease has a digital copy behind it, but 0140's
+  // `park_doc_opened_only_by_link` holds opened_at to email on purpose: a
+  // household reading the portal copy of a lease she was handed on paper is
+  // not evidence she read the paper. Without this test the UPDATE would
+  // violate that CHECK on every such open — swallowed below, but logged as an
+  // error forever — and if it ever succeeded the owner's delivery log would
+  // quietly start answering a different question.
+  if (delivery.opened_at == null && delivery.channel === "email") {
     const { error: stampErr } = await admin
       .from("park_document_deliveries")
       .update({ opened_at: new Date().toISOString() })

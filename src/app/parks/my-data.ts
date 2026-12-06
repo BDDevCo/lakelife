@@ -366,6 +366,50 @@ export interface RenterHome {
    * different sentences and only one of them is ever a fact.
    */
   reportedFailed: boolean;
+
+  /**
+   * WHAT THE PARK HAS GIVEN HER — her lease, the rules, a notice.
+   *
+   * This screen carried a card headed "Your agreement" showing the word
+   * "monthly" and nothing to open, and that was the whole of it: the document
+   * tables have row-level security on with no policies and no grant to
+   * `authenticated`, so there is no API path to them from a browser, by
+   * design. Her only copy was the one-time link in a delivery email — and a
+   * lease handed over at a kitchen table is `channel 'hand'`, which minted no
+   * link at all. Signed on 1 January, there was nothing to open in March.
+   *
+   * Read here, through the service client, scoped to the files THIS account
+   * has claimed — the same `renterIds` everything else on the screen hangs
+   * off. The tables stay shut to the browser; the boundary is this loader.
+   *
+   * `link` is the delivery's own `/doc/<token>` route, which signs the storage
+   * object for an hour and is the proven reader. One row per delivery, newest
+   * first: a second copy of the same lease is a real event in the park's log
+   * and she should see both dates.
+   *
+   * Optional only so a view built before this field existed still type-checks,
+   * the same reason `onAccount` is; the loader always writes it, and the
+   * screen shows the card only when there is something in it.
+   */
+  documents?: {
+    title: string;
+    kind: string;
+    /** The park's own version label — "2027 lease", "Rev C". */
+    version: string;
+    /** The day the park recorded giving it to her. */
+    givenOn: string;
+    /** How: emailed, handed over, posted. */
+    channel: string;
+    link: string;
+  }[];
+  /**
+   * True when that list could not be READ, as opposed to being empty — the
+   * same distinction `reportedFailed` draws. "The park hasn't filed anything
+   * for you yet" is a sentence about the park; a dropped read is a sentence
+   * about us, and telling her the first one when the second is true is how a
+   * household concludes her lease was never filed.
+   */
+  documentsFailed?: boolean;
 }
 
 export async function getRenterHome(): Promise<RenterHome | null> {
@@ -489,7 +533,7 @@ export async function getRenterHome(): Promise<RenterHome | null> {
   // person acts on: the lot number she'd quote to the office, the park's name,
   // whether a Pay button appears at all, the percentage added if she uses it,
   // what she owes, what she has paid, and her deposit.
-  const [lotRes, parkRes, cardsRes, chargesRes, paysRes, propsRes, reqsRes, acctRes, allocRes, releasedRes] = await Promise.all([
+  const [lotRes, parkRes, cardsRes, chargesRes, paysRes, propsRes, reqsRes, acctRes, allocRes, releasedRes, docsRes] = await Promise.all([
     // `qr_token` because the "What you reported" card asserts a sticker on
     // her pedestal. No lot at The Haven has one — a token exists only after
     // the office runs mintStickers and physically fixes them — so the card
@@ -589,6 +633,17 @@ export async function getRenterHome(): Promise<RenterHome | null> {
       .from("park_on_account_payments")
       .select("payment_id, released_from_month")
       .eq("renter_id", file.id as string),
+    // WHAT THE PARK HAS GIVEN HER. Scoped to every file this account has
+    // claimed, not the one the screen settled on: a document is delivered to a
+    // household, and a person holding two lots was given each lease once.
+    // `token` is what makes it openable; the document's own title, version and
+    // kind are what make it recognisable on her screen.
+    admin
+      .from("park_document_deliveries")
+      .select("sent_at, channel, token, park_documents(title, kind, version)")
+      .in("park_renter_id", renterIds)
+      .order("sent_at", { ascending: false })
+      .limit(20),
   ]);
   const lot = mustRead("your lot", lotRes);
   const park = mustRead("your park", parkRes);
@@ -896,6 +951,34 @@ export async function getRenterHome(): Promise<RenterHome | null> {
     }));
   }
 
+  // ---- what the park has given her ---------------------------------------
+  // SOFT, LIKE `reported`, AND FOR THE SAME REASON: nobody should lose sight
+  // of their rent balance because a documents read timed out. But the flag
+  // travels, because "the park hasn't filed anything for you yet" is a
+  // sentence about the park and a dropped read is a sentence about us.
+  //
+  // A delivery with no token is left out rather than rendered as a dead
+  // control. Every delivery written from now on has one; the ones that do not
+  // are hand and post rows logged before that change, and a card that opens
+  // nothing is the defect this whole field exists to remove.
+  const [docRows, docsFailed] = softRead("your documents", docsRes, null);
+  const documents: NonNullable<RenterHome["documents"]> = (docRows ?? [])
+    .map((d) => {
+      const doc = (Array.isArray(d.park_documents) ? d.park_documents[0] : d.park_documents) as
+        | { title?: string; kind?: string; version?: string }
+        | null;
+      return { d, doc };
+    })
+    .filter(({ d, doc }) => Boolean(d.token) && Boolean(doc?.title))
+    .map(({ d, doc }) => ({
+      title: String(doc!.title),
+      kind: (doc!.kind as string) ?? "other",
+      version: (doc!.version as string) ?? "",
+      givenOn: String(d.sent_at as string).slice(0, 10),
+      channel: (d.channel as string) ?? "hand",
+      link: `/doc/${d.token as string}`,
+    }));
+
   // Their lot as a bookable place. Found by OWNER, never by a pointer on the
   // tenancy — 0107 dropped that column and 0062's renewal chain is why.
   const lotProps = mustCount("your lot's service setup", propsRes);
@@ -1008,5 +1091,7 @@ export async function getRenterHome(): Promise<RenterHome | null> {
       })),
     reported,
     reportedFailed,
+    documents,
+    documentsFailed: docsFailed,
   };
 }

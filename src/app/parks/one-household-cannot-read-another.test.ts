@@ -58,6 +58,10 @@ const OWNERSHIP = new Set([
   "renter_id",
   "owner_id",
   "park_payments.renter_id",
+  // Her documents are scoped by the delivery's household, so this is an
+  // ownership filter like the rest — and the collapse below must leak her
+  // neighbour's lease when it is dropped.
+  "park_renter_id",
 ]);
 
 /** "park_payments.renter_id" reaches into the embedded row, as PostgREST does. */
@@ -247,6 +251,31 @@ function seed() {
   db.park_requests = [
     { park_lot_id: LOT_ROW_B, note: "Bud's riser is leaking", status: "open", resolution_note: null, created_at: "2027-01-05T00:00:00Z" },
   ];
+  // THE PAPERS THE PARK GAVE EACH OF THEM. Bud's row is first for the same
+  // reason his tenancy is: `.order()` is a no-op in this fake, so insertion
+  // order is what a collapsed filter hands back, and the collapse must produce
+  // HIS lease rather than Ann's by luck.
+  //
+  // Ann's is `hand` — the 1 January case, a lease signed at a kitchen table —
+  // and it carries a token, which is the whole point: before this it would
+  // have had none and she would have had nothing to open.
+  db.park_document_deliveries = [
+    {
+      park_renter_id: FILE_B, channel: "email", token: `${FIX}deadbeef0000000000000000budlease`,
+      sent_at: "2027-01-02T00:00:00Z", opened_at: null,
+      park_documents: { title: "Bud Fixture's 2027 lease", kind: "park_lease", version: "2027" },
+    },
+    {
+      park_renter_id: FILE_A, channel: "hand", token: `${FIX}deadbeef0000000000000000annlease`,
+      sent_at: "2027-01-01T00:00:00Z", opened_at: null,
+      park_documents: { title: "Lot A 2027 lease", kind: "park_lease", version: "2027" },
+    },
+    {
+      park_renter_id: FILE_A, channel: "post", token: `${FIX}deadbeef00000000000000000annrule`,
+      sent_at: "2026-12-20T00:00:00Z", opened_at: null,
+      park_documents: { title: "Fixture Park rules", kind: "park_rules", version: "Rev C" },
+    },
+  ];
   db.payment_methods = [];
   db.properties = [];
 }
@@ -297,12 +326,53 @@ describe("signed in as Ann, the resident screen is Ann's", () => {
     expect(s, "a neighbour's bill id reached her screen").not.toContain(BILL_B);
   });
 
-  it("never opens a documents table at all — the park's papers are not on this screen", async () => {
+  /**
+   * THIS TEST USED TO ASSERT THE DEFECT AS A FEATURE.
+   *
+   * It read "never opens a documents table at all — the park's papers are not
+   * on this screen", and that was true: the tables have RLS on with no
+   * policies and no grant to `authenticated`, so a browser has no path to
+   * them. The consequence was that a household could not open the lease she
+   * signed, from a card headed "Your agreement" that was not a link.
+   *
+   * The tables are still shut to the browser. The loader reads them through
+   * the service client, scoped to the files THIS account has claimed, which is
+   * the same boundary everything else on this screen rests on — so the thing
+   * worth pinning is no longer the absence of the read, it is its scope.
+   */
+  it("shows HER papers, by the same ownership filter as everything else", async () => {
     opened.length = 0;
-    await getRenterHome();
-    expect(opened, "the loader did not run, so the absences below mean nothing").toContain("park_renters");
-    expect(opened).not.toContain("park_documents");
-    expect(opened).not.toContain("park_document_deliveries");
+    const home = await getRenterHome();
+    expect(opened, "the loader did not run, so the assertions below mean nothing")
+      .toContain("park_document_deliveries");
+    expect(home!.documentsFailed).toBe(false);
+    expect(home!.documents?.map((d) => d.title)).toEqual([
+      "Lot A 2027 lease",
+      "Fixture Park rules",
+    ]);
+  });
+
+  it("gives a hand-delivered lease a link, because that is the 1 January case", async () => {
+    const home = await getRenterHome();
+    const lease = home!.documents?.find((d) => d.kind === "park_lease");
+    expect(lease, "she signed on 1 January and has no lease on screen").toBeDefined();
+    expect(lease!.channel).toBe("hand");
+    // The link is the thing that did not exist. A `hand` delivery minted no
+    // token, so this card would have had nothing to open. Pinned to the
+    // delivery's OWN token, not a shape: the wiring is what was missing.
+    const annsHandDelivery = db.park_document_deliveries.find(
+      (d) => d.park_renter_id === FILE_A && d.channel === "hand",
+    );
+    expect(annsHandDelivery?.token).toBeTruthy();
+    expect(lease!.link).toBe(`/doc/${annsHandDelivery!.token as string}`);
+  });
+
+  it("COLLAPSED: drop the household filter and she reads Bud's lease", async () => {
+    BLIND = true;
+    const home = await getRenterHome();
+    const titles = home!.documents?.map((d) => d.title) ?? [];
+    expect(titles, "the collapse did not leak, so the pin above is on nothing")
+      .toContain("Bud Fixture's 2027 lease");
   });
 
   it("COLLAPSED: drop the ownership filter and Bud's lot is what she reads", async () => {

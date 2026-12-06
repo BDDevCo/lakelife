@@ -361,7 +361,24 @@ async function deliver(
       continue;
     }
 
-    const token = channel === "email" ? randomUUID().replace(/-/g, "") : null;
+    /**
+     * EVERY DELIVERY GETS A LINK, NOT JUST AN EMAILED ONE.
+     *
+     * A lease signed at a kitchen table on 1 January is logged `channel
+     * 'hand'`, and a token used to be minted only for email — so the paper in
+     * her hand was the only copy that existed. In March, wanting to check what
+     * she signed, she had nothing to open and no reprint path anywhere, while
+     * her own screen showed a card headed "Your agreement".
+     *
+     * 0140 requires a token for email (`park_doc_email_has_token`) and permits
+     * one for the others, so this needs no migration. What it does NOT change
+     * is `opened_at`: `park_doc_opened_only_by_link` keeps that email-only,
+     * and /doc/[token] now stamps it only for email. "Opened" on the owner's
+     * delivery log goes on meaning the emailed link was clicked — her reading
+     * the copy in her portal is not evidence she read the paper, and the two
+     * must not become the same number.
+     */
+    const token = randomUUID().replace(/-/g, "");
 
     /**
      * SEND FIRST, THEN LOG. The row used to be written before the mail went
