@@ -191,13 +191,7 @@ export default async function Home() {
             The picture never assigns a role or a permission — it says which
             page you are looking at, nothing more. */}
         <section className="wrap" style={{ paddingTop: 36 }}>
-          <div
-            style={{
-              display: "grid",
-              gap: 16,
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            }}
-          >
+          <div>
             {/* FIRST — AND IT HAD TO GO SOMEWHERE PUBLIC.
                 The obvious target was wrong twice over. The hero's own button
                 is not a link at all: signed out it opens the sign-up modal
@@ -216,7 +210,7 @@ export default async function Home() {
                 lands nowhere. */}
             <Link
               href="/lakes"
-              className="ll-public-card"
+              className="ll-public-card lead"
               style={{ textDecoration: "none", color: "inherit" }}
             >
               <Image src="/brand/house.svg" alt="" aria-hidden="true" width={190} height={56} />
@@ -228,31 +222,30 @@ export default async function Home() {
               </p>
             </Link>
 
-            <Link
-              href="/parks/claim"
-              className="ll-public-card"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <Image src="/brand/park-homes.svg" alt="" aria-hidden="true" width={190} height={56} />
-              <h3>I rent a lot in a park →</h3>
-              <p>
-                See your rent, your receipts and anything you&apos;ve reported. You&apos;ll
-                need your lot number and the code from your park.
-              </p>
-            </Link>
-
-            <Link
-              href="/for-parks"
-              className="ll-public-card"
-              style={{ textDecoration: "none", color: "inherit" }}
-            >
-              <Image src="/brand/park-homes.svg" alt="" aria-hidden="true" width={190} height={56} />
-              <h3>I own or run a park →</h3>
-              <p>
-                Rent, shared costs and the crews who do the work, for mobile-home
-                and RV parks.
-              </p>
-            </Link>
+            {/* AND THE PARK DOORS ARE A LINE, NOT TWO CARDS.
+                They were peers here until 6 December 2026, when he said it
+                plainly: "Lake Home Ownership, thats the biggest one we need
+                to be forward focused on it. the parks (renters and owners)
+                are a backend byproduct." Three cards of equal weight gave the
+                byproduct two thirds of the only place on this page that asks
+                a visitor who they are, and a reader counts the cards before
+                reading any of them.
+                WHAT THIS LINE MUST NOT BECOME IS NOTHING. Both doors are
+                still here, still one tap, still 44px, because the reason they
+                were built has not changed: a resident who mislaid her slip
+                made an account, fell through /portal to /book, and was shown
+                dock installation while she was trying to pay her rent. The
+                park module's own people must be able to find their way in.
+                Their weight is the thing that changed, not their existence —
+                and the wording carries the housing type the two park doors
+                share, which is what the artwork used to say and no longer
+                needs to. */}
+            <p className="ll-park-aside">
+              In a mobile-home or RV park?{" "}
+              <Link href="/parks/claim">I rent a lot</Link>
+              <span aria-hidden="true"> · </span>
+              <Link href="/for-parks">I own or run a park</Link>
+            </p>
           </div>
         </section>
 
