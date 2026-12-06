@@ -116,10 +116,17 @@ export function TopBar({ signedIn, site }: { signedIn?: boolean; site?: boolean 
             Lake<em>Life</em>
           </span>
         </Link>
-        {/* The tagline and the public links compete for the same room, and
-            the links win where both are asked for: a tagline says what we do,
-            a link goes somewhere. */}
-        {site ? (
+        {/* THE LINKS ARE NOT THE TAGLINE'S REPLACEMENT.
+            This was a ternary — ask for the public links and the tagline went
+            away. That traded the one line in the masthead that names the lake
+            business for a nav whose only audience-named item read "For park
+            owners", so the top of every public page leaned toward parks. He
+            caught it on the live site: "it looks like we just cater to RV
+            parks". They cost nothing side by side, because they are never
+            both on screen on a phone: the tagline hides at 640px and the
+            links at 900px. */}
+        <span className="ll-tagline">House, boat &amp; toys — every season.</span>
+        {site && (
           <nav className="ll-sitenav" aria-label="LakeLife">
             {SITE_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>
@@ -127,8 +134,6 @@ export function TopBar({ signedIn, site }: { signedIn?: boolean; site?: boolean 
               </Link>
             ))}
           </nav>
-        ) : (
-          <span className="ll-tagline">House, boat &amp; toys — every season.</span>
         )}
         <div style={{ marginLeft: "auto" }}>
           <TopBarAuth initialSignedIn={signedIn} />

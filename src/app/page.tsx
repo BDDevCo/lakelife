@@ -152,7 +152,7 @@ export default async function Home() {
           <Waves />
         </section>
 
-        {/* THE OTHER TWO PEOPLE WHO LAND HERE.
+        {/* WHO LANDS HERE — AND THE LAKE HOMEOWNER IS ONE OF THEM.
             This hero is written for a lake house and says so — "House, lawn,
             dock, lift, boat and toys." Until this band existed the word "park"
             appeared nowhere on lakelife.ai, so the two people the park module
@@ -166,16 +166,30 @@ export default async function Home() {
 
             Deliberately BELOW the hero and not a chooser in front of it: the
             lake business is the one earning today and must not be made to
-            wait behind a question. Deliberately two plain lines rather than a
+            wait behind a question. Deliberately plain lines rather than a
             second pitch — a resident is looking for one specific thing and
-            wants to be told where it is. */}
+            wants to be told where it is.
+
+            AND THE LAKE HOMEOWNER HAS A DOOR OF HIS OWN NOW, 6 DECEMBER 2026.
+            He read the shipped page and said it "looks like we just cater to
+            RV parks" — with the lake home being "the real focus on how we
+            scale". The hero had always been his door, and the 26 August
+            decision was that it should lead. But the hero's door is a BUTTON,
+            and the only two things on the page shaped like "pick who you are"
+            both said park. Someone scanning rather than reading found no
+            option that described them, so the page argued against its own
+            headline. The fix is not to demote the park doors — it is to let
+            the homeowner be a peer in the band he was already meant to lead,
+            pointing exactly where the hero's button points. */}
         {/* THE APPROVED ARTWORK, AND THE RULE IT COMES WITH.
             `park-homes.svg` is the mobile home and the RV drawn together, and
             the brand review is explicit that the pair is what a general park
             or resident placement uses: a single illustration is only correct
-            where the actual housing type is known, and neither of these two
-            doors knows it. The picture never assigns a role or a permission —
-            it says which page you are looking at, nothing more. */}
+            where the actual housing type is known, and neither of the two
+            PARK doors knows it. The lake-home door is the case the rule
+            allows for: that housing type is known, so it gets `house.svg`.
+            The picture never assigns a role or a permission — it says which
+            page you are looking at, nothing more. */}
         <section className="wrap" style={{ paddingTop: 36 }}>
           <div
             style={{
@@ -184,6 +198,36 @@ export default async function Home() {
               gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
             }}
           >
+            {/* FIRST — AND IT HAD TO GO SOMEWHERE PUBLIC.
+                The obvious target was wrong twice over. The hero's own button
+                is not a link at all: signed out it opens the sign-up modal
+                (GetStarted), and only the signed-IN variant goes to /portal.
+                And /portal begins `if (!user) redirect("/")`, so a stranger
+                clicking a door pointed there would be bounced to the page he
+                was already reading — a door that appears to do nothing, which
+                is worse than no door. /book is no better: signed out it
+                renders "Please sign in to book services" with no way to sign
+                in, only "Back to start".
+                /lakes is the lake business's one genuinely public page — no
+                auth gate, and every lake under it carries real prices — so a
+                stranger who clicks this learns something true. A
+                /for-homeowners to match /for-parks does not exist; that is
+                the follow-up, and not something to fake with a link that
+                lands nowhere. */}
+            <Link
+              href="/lakes"
+              className="ll-public-card"
+              style={{ textDecoration: "none", color: "inherit" }}
+            >
+              <Image src="/brand/house.svg" alt="" aria-hidden="true" width={190} height={56} />
+              <h3>I own a home on a lake →</h3>
+              <p>
+                Opening and closing, the pier and the lift, the lawn and the
+                house. Choose what you need once and book each season&apos;s
+                visit in a tap.
+              </p>
+            </Link>
+
             <Link
               href="/parks/claim"
               className="ll-public-card"
