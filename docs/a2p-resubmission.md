@@ -14,7 +14,7 @@ it is trying to clear.
 
 | Rejection | What it was | Answer |
 |---|---|---|
-| "consent cannot be a required condition for service or transaction completion" | Real. Sign-up pushed to `/verify`, whose only controls were *Text me a code* / *Resend* / *Wrong number?* — no way past. | **Fixed in code** (`b453ac5`): `/verify` now has **Skip for now**. |
+| "consent cannot be a required condition for service or transaction completion" | Real, and in **two** places. Sign-up pushed to `/verify`, whose only controls were *Text me a code* / *Resend* / *Wrong number?* — no way past. And the sign-up form itself **refused to submit without a mobile**, under a label reading "Mobile — required, we verify by text". | **Both fixed in code.** `/verify` has **Skip for now** (`b453ac5`). The sign-up mobile field is now **optional** and labelled so (6 Dec 2026) — the first fix shipped without the second, so a reviewer testing sign-up before that date still met a required mobile field. |
 | "a compliant privacy policy can not be verified" | Real. The policy said "we do not sell" and "no cross-context behavioural advertising" — CCPA language, not the mobile opt-in carve-out carriers look for. | **Fixed in code** (`b453ac5`): new *Your mobile number and text messages* section. |
 | "Terms and Conditions issues" / opt-in link lacks Privacy + T&C | **Not a code defect.** The campaign gave `https://www.lakelife.ai/` as the opt-in URL, so the reviewer landed on the marketing homepage. | **Point the opt-in URL at `https://www.lakelife.ai/sms`**, which already carries all of it. |
 
@@ -37,10 +37,12 @@ it is trying to clear.
 > SMS consent is entirely OPTIONAL. It is not bundled into our Terms of Service,
 > and it is never a condition of creating an account, renting a lot, paying
 > rent, or completing any transaction. The consent checkbox is separate from
-> accepting the Terms and is never pre-ticked. Account creation offers an
-> explicit "Skip for now", so an account can be created and used with no mobile
-> number at all. Consent to operational messages and any marketing consent are
-> recorded separately and neither implies the other.
+> accepting the Terms and is never pre-ticked. On the account-creation form the
+> mobile field is labelled "Mobile — optional" and may be left blank, and the
+> mobile-verification screen that follows offers an explicit "Skip for now", so
+> an account can be created and used with no mobile number at all. Signing in
+> with Google or Apple never asks for one. Consent to operational messages and
+> any marketing consent are recorded separately and neither implies the other.
 >
 > Full program details — message types, frequency, "Message and data rates may
 > apply", HELP and STOP instructions, and the carrier disclaimer — are on a
@@ -126,7 +128,12 @@ logged-out browser:
 3. https://www.lakelife.ai/sms shows the consent card itself — an unticked
    checkbox with the real sentence and Terms/Privacy links under it. This is the
    public opt-in evidence; error 30917 rejects a flow it can only read about.
-4. Sign up with a new email and confirm **Skip for now** appears on `/verify`.
+4. Open the sign-up form and confirm the mobile field reads **"Mobile —
+   optional"**, and that **Create account** submits with it left blank. This is
+   the one the reviewer is most likely to test, and it is the one that was
+   false at the last filing.
+5. Sign up with a new email and a mobile, and confirm **Skip for now** appears
+   on `/verify`.
 
 If any of those is missing, the deploy has not landed yet and resubmitting will
 spend another review cycle.
