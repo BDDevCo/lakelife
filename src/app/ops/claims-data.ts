@@ -214,3 +214,91 @@ export async function getClaimTally(): Promise<ClaimTally> {
     checked: true,
   };
 }
+
+// ---------------------------------------------------------------------------
+
+/**
+ * A household who is on the roll and not on the platform.
+ *
+ * `email` is what the PARK has on file for her, shown only so ops can read it
+ * back over the phone — "is this still the address you use?" — and never
+ * prefilled into the link control. The address that matters is the one her
+ * ACCOUNT uses, and those are routinely different; prefilling the park's copy
+ * would make the wrong one the default answer.
+ */
+export interface NotInYet {
+  renterId: string;
+  parkName: string;
+  lotNumber: string;
+  displayName: string;
+  /** What the park has on file, for reading back. May be absent. */
+  parkEmail: string | null;
+  /** A slip is out and unexpired, so she has a code in her hand already. */
+  slipOpen: boolean;
+}
+
+/**
+ * EVERYONE WHO STILL HAS TO GET IN, NOT JUST THE ONES WHO TRIED.
+ *
+ * `getStuckHouseholds` answers "who is having a bad time with the code", which
+ * requires having typed one. The household this whole door exists for — the
+ * one who will never attempt it, who rings the office instead — has no
+ * refusals, so she appears on no list anywhere and ops had nothing to act on.
+ * A door reachable only from a list she is not on is not a door.
+ *
+ * Declined households are left out: she told the park she would rather stay on
+ * paper, and that is a respectable answer, not an outstanding task.
+ */
+export async function getNotInYet(): Promise<NotInYet[]> {
+  const admin = createServiceClient();
+
+  const files = mustRead(
+    "who still has to get in",
+    await admin
+      .from("park_renters")
+      .select("id, display_name, email, claim_code_hash, claim_code_expires_at, parks(name)")
+      .is("user_id", null)
+      .is("claim_declined_at", null)
+      .limit(200),
+  );
+  if (!files?.length) return [];
+
+  // ONLY HOUSEHOLDS WITH A LIVE TENANCY. A file left behind by somebody who
+  // moved out is unclaimed forever and is not a job for anybody.
+  const stays = mustRead(
+    "which lot each of them is on",
+    await admin
+      .from("lot_reservations")
+      .select("renter_id, park_lots(lot_number)")
+      .in("renter_id", files.map((f) => f.id as string))
+      .in("status", ["approved", "active"]),
+  );
+  const lotBy = new Map<string, string>();
+  for (const s of stays ?? []) {
+    const n = (s.park_lots as { lot_number?: string } | null)?.lot_number;
+    if (n) lotBy.set(s.renter_id as string, n);
+  }
+
+  const now = Date.now();
+  const out: NotInYet[] = [];
+  for (const f of files) {
+    const lot = lotBy.get(f.id as string);
+    if (!lot) continue;
+    const expires = f.claim_code_expires_at as string | null;
+    out.push({
+      renterId: f.id as string,
+      parkName: ((f.parks as { name?: string } | null)?.name as string) ?? "—",
+      lotNumber: lot,
+      displayName: (f.display_name as string) ?? "—",
+      parkEmail: (f.email as string) ?? null,
+      slipOpen: Boolean(f.claim_code_hash) && (expires == null || Date.parse(expires) > now),
+    });
+  }
+
+  // BY LOT, the order the office reads a roll in — not by name, and not by
+  // whoever happened to be filed first.
+  return out.sort((a, b) =>
+    a.parkName.localeCompare(b.parkName) ||
+    (Number(a.lotNumber) || 0) - (Number(b.lotNumber) || 0) ||
+    a.lotNumber.localeCompare(b.lotNumber));
+}
