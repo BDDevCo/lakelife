@@ -92,16 +92,25 @@ export function Waves() {
  * mattered and why a page that cannot know must not guess.
  */
 /**
- * THE PUBLIC LINKS, AND WHY THERE ARE ONLY TWO.
+ * THE PUBLIC LINKS, AND WHY THERE ARE THREE.
  *
  * The October design review draws four — Services, For park owners, How it
- * works, Open my portal. Two of those are pages this product does not have:
- * there is no /services and no /how-it-works, and a bar that links to them
- * would be the dead end [[copy-that-instructs-an-action-the-screen-lacks]]
- * names. These are the two public destinations that exist, and they are the
- * two the homepage already sends people to further down.
+ * works, Open my portal. Two of those were pages this product did not have,
+ * so the bar carried two links rather than linking at a dead end, which is
+ * what [[copy-that-instructs-an-action-the-screen-lacks]] is about.
+ *
+ * /how-it-works now exists (6 Dec 2026) and is listed here. /services still
+ * does not, and is deliberately still absent: the nearest real thing is the
+ * live catalogue ON the explainer, so a fourth link would point at a
+ * duplicate of the third.
+ *
+ * ORDER IS THE POINT. "How it works" leads because the lake home leads, and
+ * because it is the page a stranger who has never heard of this needs first;
+ * "For park owners" is last for the same reason the park doors on the front
+ * page are a line rather than cards.
  */
 const SITE_LINKS = [
+  { href: "/how-it-works", label: "How it works" },
   { href: "/lakes", label: "Lakes we serve" },
   { href: "/for-parks", label: "For park owners" },
 ] as const;

@@ -202,14 +202,15 @@ export default async function Home() {
                 is worse than no door. /book is no better: signed out it
                 renders "Please sign in to book services" with no way to sign
                 in, only "Back to start".
-                /lakes is the lake business's one genuinely public page — no
-                auth gate, and every lake under it carries real prices — so a
-                stranger who clicks this learns something true. A
-                /for-homeowners to match /for-parks does not exist; that is
-                the follow-up, and not something to fake with a link that
-                lands nowhere. */}
+                It pointed at /lakes for a day, which was honest but thin — a
+                directory answers "do you cover me", not "what is this". It
+                goes to the explainer now that one exists (6 Dec 2026), which
+                is the page that actually describes the product and links on
+                to the lakes itself. A /for-homeowners to match /for-parks
+                still does not exist; that is the follow-up, and not something
+                to fake with a link that lands nowhere. */}
             <Link
-              href="/lakes"
+              href="/how-it-works"
               className="ll-public-card lead"
               style={{ textDecoration: "none", color: "inherit" }}
             >

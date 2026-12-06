@@ -64,6 +64,10 @@ const PUBLIC_PAGES = [
   // stands in for.
   "lakes/[slug]/not-found.tsx",
   "for-parks/page.tsx",
+  // The product explainer (6 Dec 2026). It is the page most likely to drift
+  // into promising things, because selling is its whole job — it describes
+  // the seasonal pencil-in, the photo gate and who names the price.
+  "how-it-works/page.tsx",
   "sms/page.tsx",
   "privacy/page.tsx",
   "terms/page.tsx",
