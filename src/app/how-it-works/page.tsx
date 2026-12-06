@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { TopBar } from "@/components/Brand";
+import Image from "next/image";
+import { TopBar, Waves } from "@/components/Brand";
 import { createServiceClient } from "@/lib/supabase/server";
 import { mustRead } from "@/lib/must-read";
+import { serviceArt } from "@/lib/service-art";
 
 export const metadata = {
   title: "How LakeLife works",
@@ -10,45 +12,46 @@ export const metadata = {
 };
 
 /**
- * THE PAGE THAT EXPLAINS THE PRODUCT.
+ * THE PAGE THAT EXPLAINS THE PRODUCT, AND SHOWS IT.
  *
- * He asked for it on 6 December 2026, and the complaint underneath it was
- * exact: "we dont even have additional pages showcasing what our product is
- * for homw owners or service busoinesses or park renters or owners. like ZERO
- * suplamental product showcasing." He was right. The public site was eleven
- * pages — four legal, two utility doors, the homepage, the lake directory and
- * a per-lake page, a 404, and /for-parks. Exactly ONE audience had a page of
- * its own, and it was the audience he calls a backend byproduct.
+ * He asked for it on 6 December 2026: "we dont even have additional pages
+ * showcasing what our product is for homw owners or service busoinesses or
+ * park renters or owners. like ZERO suplamental product showcasing." Counted,
+ * the public site was eleven pages, and exactly ONE audience had a page of
+ * its own — the one he calls a backend byproduct.
  *
- * SO THIS PAGE SELLS, AND THEREFORE IT HAS TO BE TRUE. Everything here is
- * under public-pages-claim-only-what-is-built.test.ts, which exists because
- * the per-lake pages once promised strangers a text message and attached
- * photographs while 81 of 81 texts had failed to deliver. The four sentences
- * that follow were each checked against what the code does today:
+ * Then, on the first draft: "pictures, renderings, emogies like we have. keep
+ * simple but visually explain it not just words." The art was already paid
+ * for and sitting unused — eleven brand SVGs in public/brand, three of them
+ * used anywhere. The catalogue below draws each service with its own, through
+ * lib/service-art.ts; the four steps carry an emoji apiece, the same device
+ * the hero chip already uses for 📍.
  *
- *  - "pencils in" is real: seasonal visits are proposed, not auto-booked, and
- *    one tap books or skips them.
- *  - The price sentence says what the LAKE PAGE's sentence says and not what
- *    the homepage's does. A crew-priced service writes `customer_price` NULL
- *    at booking and takes its number from the crew afterwards, so "see the
- *    price before anything is charged" is false for part of the menu. What is
- *    true for all of it is that nothing is charged until the work is done.
+ * IT SELLS, SO IT HAS TO BE TRUE. Everything here is under
+ * public-pages-claim-only-what-is-built.test.ts, which exists because the
+ * per-lake pages once promised strangers a text message and attached
+ * photographs while 81 of 81 texts had failed to deliver:
+ *
+ *  - "pencils in" is real: seasonal visits are proposed, never auto-booked.
+ *  - The price sentence is the LAKE page's, not the homepage's. A crew-priced
+ *    service writes `customer_price` NULL at booking and takes its number
+ *    from the crew afterwards, so "see the price before anything is charged"
+ *    is false for part of the menu. True for all of it: nothing is charged
+ *    until the work is done.
  *  - The photographs are on the JOB PAGE. No completion message has ever
- *    carried an image, and the gate is genuinely server-enforced (min_photos).
- *  - Email is the channel that works. Texts are not claimed anywhere here.
+ *    carried an image, and the gate is server-enforced (min_photos).
+ *  - No text message is claimed anywhere on this page.
  *
- * THE SERVICE LIST IS READ, NOT TYPED, and it carries the same fence as the
- * per-lake menu — `park_only = false`, active only, standalone or solo
- * bookable — with the pricing columns deliberately absent from the select, so
- * no "from $X" can be reinstated here without first re-adding a column and
- * meeting this note. The twelve figures the lake pages used to print were
- * mockup numbers no crew had ever agreed to.
+ * THE CATALOGUE IS READ, NOT TYPED, with the same fence as the per-lake menu
+ * — active, park_only false, standalone or solo bookable — and the pricing
+ * columns deliberately absent from the select, so no "from $X" can appear
+ * here without first re-adding a column and meeting this note.
  */
 export default async function HowItWorksPage() {
   const admin = createServiceClient();
 
   // A FAILED READ MUST NOT RENDER AS AN EMPTY MENU. {data:null,error} would
-  // otherwise print "a handful of services" above nothing at all, on a public
+  // otherwise print the catalogue heading above nothing at all, on a public
   // page where the reader has no portal to check it against.
   const services = mustRead(
     "the service list",
@@ -66,75 +69,99 @@ export default async function HowItWorksPage() {
   const land = list.filter((s) => !s.is_water_work);
   const anyCrewPriced = list.some((s) => s.crew_priced === true);
 
+  const STEPS = [
+    {
+      emoji: "📋",
+      title: "Tell us about the place",
+      body: "Pier sections, boats and lifts, how much lawn, how many rooms. The work is priced to what is actually there rather than to an average, so the number means something.",
+    },
+    {
+      emoji: "✅",
+      title: "Pick the services once",
+      body: "Opening and closing, the pier in and out, the lift, the lawn through the summer, the house between visits. Change any of it or turn it off whenever you like.",
+    },
+    {
+      emoji: "📅",
+      title: "Each season gets pencilled in",
+      body: "Nothing books itself. When the season comes round the next visit is proposed and waiting — one tap books it, one tap skips it, and the dates respect when your lake actually thaws and freezes.",
+    },
+    {
+      emoji: "📸",
+      title: "You get the photographs",
+      body: "A job cannot be marked complete until the crew has uploaded photographs of it, and they land on the job page for you to look at. That rule is enforced on the server, not asked for politely.",
+    },
+  ];
+
+  const menu = (rows: typeof list, pill: string) => (
+    <div className="ll-card ll-card-pad">
+      <div className="ll-pill teal">{pill}</div>
+      <div className="ll-art-grid">
+        {rows.map((s) => {
+          const art = serviceArt(s.name);
+          return (
+            <div className="ll-art-item" key={s.id}>
+              <Image src={art.src} alt="" aria-hidden="true" width={96} height={60} />
+              <span>
+                <span aria-hidden="true">{art.emoji}</span> {s.name}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
   return (
     <>
       <TopBar site />
       <main>
-        <section className="wrap" style={{ paddingTop: 32, paddingBottom: 8 }}>
-          <div className="ll-eyebrow">HOW IT WORKS</div>
-          <h1 style={{ fontSize: 30, margin: "6px 0 10px", textWrap: "balance" }}>
-            Choose the work once. Then it comes round on its own.
-          </h1>
-          <p className="mut" style={{ fontSize: 15.5, lineHeight: 1.65, maxWidth: "60ch" }}>
-            A lake house needs the same things every year, in roughly the same
-            order, and the work of owning one is mostly remembering when. LakeLife
-            keeps that list for you: you say once what your place needs, and each
-            season the next visit is pencilled in for you to book with one tap or
-            skip. The pricing, the schedule and the record of what was done all
-            live in one place.
+        {/* THE SAME PICTURE AS THE FRONT DOOR, on purpose: a stranger who
+            clicks "I own a home on a lake" should land somewhere that looks
+            like where they came from. Reuses the homepage's hero classes
+            rather than inventing a second photo treatment — including the
+            caption, which is not optional on a generated image. */}
+        <section className="ll-hero photo">
+          <Image
+            className="ll-hero-photo-img"
+            src="/brand/lake-morning.jpg"
+            alt=""
+            aria-hidden
+            width={1600}
+            height={900}
+            priority
+            sizes="100vw"
+          />
+          <div className="ll-hero-scrim" aria-hidden />
+          <div className="ll-hero-inner">
+            <div className="ll-eyebrow gold">HOW IT WORKS</div>
+            <h1>Choose the work once. Then it comes round on its own.</h1>
+            <p>
+              A lake house needs the same things every year, in roughly the same
+              order, and the work of owning one is mostly remembering when.
+              LakeLife keeps that list for you.
+            </p>
+          </div>
+          <p className="ll-hero-credit">
+            <span>Illustrative lakefront scene</span>
           </p>
+          <Waves />
         </section>
 
-        {/* FOUR STEPS, each one a thing the product does today. */}
-        <section className="wrap" style={{ paddingTop: 8, paddingBottom: 8 }}>
-          <div
-            style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
-          >
-            <div className="ll-card ll-card-pad">
-              <div className="ll-pill teal">ONE</div>
-              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>Tell us about the place</h3>
-              <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                Pier sections, boats and lifts, how much lawn, how many rooms.
-                The work is priced to what is actually there rather than to an
-                average, so the number means something.
-              </p>
-            </div>
-
-            <div className="ll-card ll-card-pad">
-              <div className="ll-pill teal">TWO</div>
-              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>Pick the services once</h3>
-              <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                Opening and closing, the pier in and out, the lift, the lawn
-                through the summer, the house between visits. Change any of it
-                or turn it off whenever you like.
-              </p>
-            </div>
-
-            <div className="ll-card ll-card-pad">
-              <div className="ll-pill teal">THREE</div>
-              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>Each season gets pencilled in</h3>
-              <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                Nothing books itself. When the season comes round the next
-                visit is proposed and waiting — one tap books it, one tap
-                skips it, and the dates respect when your lake actually
-                thaws and freezes.
-              </p>
-            </div>
-
-            <div className="ll-card ll-card-pad">
-              <div className="ll-pill teal">FOUR</div>
-              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>You get the photographs</h3>
-              <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: 0 }}>
-                A job cannot be marked complete until the crew has uploaded
-                photographs of it, and they land on the job page for you to
-                look at. That rule is enforced on the server, not asked for
-                politely.
-              </p>
-            </div>
+        <section className="wrap" style={{ paddingTop: 28, paddingBottom: 8 }}>
+          <div className="ll-step-grid">
+            {STEPS.map((s, i) => (
+              <div className="ll-card ll-card-pad ll-step" key={s.title}>
+                <div className="ll-step-mark" aria-hidden="true">
+                  {s.emoji}
+                </div>
+                <div className="ll-pill teal">STEP {i + 1}</div>
+                <h3>{s.title}</h3>
+                <p>{s.body}</p>
+              </div>
+            ))}
           </div>
         </section>
 
-        {/* WHAT YOU CAN ACTUALLY BOOK — read from the catalogue, not typed. */}
         <section className="wrap" style={{ paddingTop: 24, paddingBottom: 8 }}>
           <h2 style={{ fontSize: 20, margin: "0 0 6px" }}>What you can book</h2>
           <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, maxWidth: "60ch", margin: "0 0 14px" }}>
@@ -144,34 +171,14 @@ export default async function HowItWorksPage() {
           {list.length === 0 ? (
             <div className="ll-card ll-card-pad">
               <p className="mut" style={{ fontSize: 14, margin: 0 }}>
-                The catalogue is being set up for this season. Tell us about
-                your place and we will come back with what we can cover.
+                The catalogue is being set up for this season. Tell us about your
+                place and we will come back with what we can cover.
               </p>
             </div>
           ) : (
-            <div
-              style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}
-            >
-              {water.length > 0 && (
-                <div className="ll-card ll-card-pad">
-                  <div className="ll-pill teal">ON THE WATER</div>
-                  <ul style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 14, lineHeight: 1.8 }}>
-                    {water.map((s) => (
-                      <li key={s.id}>{s.name}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {land.length > 0 && (
-                <div className="ll-card ll-card-pad">
-                  <div className="ll-pill teal">HOUSE AND GROUNDS</div>
-                  <ul style={{ margin: "10px 0 0", paddingLeft: 18, fontSize: 14, lineHeight: 1.8 }}>
-                    {land.map((s) => (
-                      <li key={s.id}>{s.name}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
+            <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}>
+              {water.length > 0 && menu(water, "ON THE WATER")}
+              {land.length > 0 && menu(land, "HOUSE AND GROUNDS")}
             </div>
           )}
           {/* THE SAME SENTENCE THE LAKE PAGE USES, for the same reason: on a
@@ -196,7 +203,6 @@ export default async function HowItWorksPage() {
           </Link>
         </section>
 
-        {/* THE OTHER THREE, each one a line and a door rather than a pitch. */}
         <section className="wrap" style={{ paddingTop: 24, paddingBottom: 48 }}>
           <h2 style={{ fontSize: 20, margin: "0 0 6px" }}>If you are not a lake homeowner</h2>
           <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, maxWidth: "60ch", margin: "0 0 14px" }}>
@@ -204,11 +210,10 @@ export default async function HowItWorksPage() {
             mobile-home or RV park, and the crews who do the work have their own
             way in.
           </p>
-          <div
-            style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}
-          >
+          <div style={{ display: "grid", gap: 16, gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))" }}>
             <div className="ll-card ll-card-pad">
-              <h3 style={{ fontSize: 16, margin: "0 0 6px" }}>You rent a lot in a park</h3>
+              <Image src="/brand/park-homes.svg" alt="" aria-hidden="true" width={190} height={56} />
+              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>🏘️ You rent a lot in a park</h3>
               <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: "0 0 10px" }}>
                 Your rent, your receipts, and anything you have reported to the
                 office, in one place. You will need your lot number and the code
@@ -220,11 +225,12 @@ export default async function HowItWorksPage() {
             </div>
 
             <div className="ll-card ll-card-pad">
-              <h3 style={{ fontSize: 16, margin: "0 0 6px" }}>You own or run a park</h3>
+              <Image src="/brand/rv.svg" alt="" aria-hidden="true" width={190} height={56} />
+              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>🗂️ You own or run a park</h3>
               <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: "0 0 10px" }}>
-                Rent on a schedule, shared costs split across the lots that
-                should carry them, and the grounds work booked and recorded
-                through the same system.
+                Rent on a schedule, shared costs split across the lots that should
+                carry them, and the grounds work booked and recorded through the
+                same system.
               </p>
               <Link href="/for-parks" className="ll-textlink">
                 LakeLife for parks →
@@ -237,11 +243,12 @@ export default async function HowItWorksPage() {
                 of the audiences with nothing; this is a line, not the page
                 they still need. */}
             <div className="ll-card ll-card-pad">
-              <h3 style={{ fontSize: 16, margin: "0 0 6px" }}>You do the work</h3>
+              <Image src="/brand/mow.svg" alt="" aria-hidden="true" width={190} height={56} />
+              <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>🛻 You do the work</h3>
               <p className="mut" style={{ fontSize: 14, lineHeight: 1.6, margin: "0 0 10px" }}>
                 Independent, insured local crews take the jobs, set their own
-                rates on their own card, and get the record of what they did
-                kept for them. We are onboarding crews now.
+                rates on their own card, and get the record of what they did kept
+                for them. We are onboarding crews now.
               </p>
               <a href="mailto:hello@lakelife.ai?subject=Crew%20enquiry" className="ll-textlink">
                 Talk to us →

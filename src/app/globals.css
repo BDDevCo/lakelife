@@ -1586,6 +1586,61 @@ textarea {
   font-weight: 700;
 }
 
+/* THE EXPLAINER'S PICTURES.
+   "pictures, renderings, emogies like we have. keep simple but visually
+   explain it not just words" — 6 December 2026. Nothing new was drawn: this
+   is the brand set that has been sitting in public/brand since the reskin,
+   with eight of its eleven files unused until now. Which picture goes with
+   which service is lib/service-art.ts, not a decision taken in markup.
+   The illustration holds its size and the NAME wraps, because these names
+   run to "Mobile home de-winterization" and a picture that shrank to fit it
+   would be a smudge. */
+.ll-art-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px 14px;
+  margin-top: 12px;
+}
+.ll-art-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ll-art-item img {
+  width: 56px;
+  height: 36px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+/* THE FOUR STEPS, where the emoji IS the picture. The brand set draws
+   objects — a house, a pier, a mower — and three of these four steps are not
+   objects: "each season gets pencilled in" has nothing to photograph. An
+   emoji carries it at a glance and costs no asset, which is the same reason
+   the hero chip has used 📍 since the prototype. */
+.ll-step-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.ll-step-mark {
+  font-size: 34px;
+  line-height: 1;
+  margin-bottom: 10px;
+}
+.ll-step h3 {
+  font-size: 16px;
+  margin: 10px 0 6px;
+}
+.ll-step p {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
 /* The photo hero is LEFT aligned on a desktop, which the gradient hero is
    not. The headline has to sit on the dark side of the picture — the lake
    opens to the right — so centring it would put white type over open water.
