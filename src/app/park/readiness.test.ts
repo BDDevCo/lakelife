@@ -30,6 +30,10 @@ const BASE: ReadinessFacts = {
   occupiedLiveLots: 18,
   reservedLiveLots: 0,
   householdsMissingContact: 0,
+  // Every filed household is on the platform in the base fixture, so the
+  // on_platform row sits in its done state unless a test says otherwise.
+  householdsOnPlatform: 18,
+  householdsNotOnPlatform: [],
   cutoverOn: "2027-01-01",
   rentDueDay: 1,
   maxAgreementMonths: 6,
@@ -61,14 +65,17 @@ const row = (f: Partial<ReadinessFacts>, key: ReadinessKey) => {
 describe("the rows come in setup order, and the optional ones are the five dials whose forms say blank is fine", () => {
   it("pins the keys", () => {
     expect(readinessFor(BASE).map((r) => r.key)).toEqual([
-      "lots", "rates", "households", "cutover", "rent_due", "cap", "fees", "map", "terms", "published", "notices", "online",
+      "lots", "rates", "households", "on_platform", "cutover", "rent_due", "cap", "fees", "map", "terms", "published", "notices", "online",
     ]);
   });
   it("pins which are optional (households only once published)", () => {
     const optional = readinessFor(BASE).filter((r) => r.optional).map((r) => r.key);
-    expect(optional).toEqual(["households", "cutover", "cap", "fees", "notices", "online"]);
+    expect(optional).toEqual(["households", "on_platform", "cutover", "cap", "fees", "notices", "online"]);
     const unpublished = readinessFor({ ...BASE, published: false }).filter((r) => r.optional).map((r) => r.key);
-    expect(unpublished).toEqual(["cutover", "cap", "fees", "notices", "online"]);
+    // `on_platform` is optional whether or not the park is published: nobody
+    // is obliged to use the app, and a household on paper by choice is not a
+    // defect (0055). It is a count to read, never a chore to finish.
+    expect(unpublished).toEqual(["on_platform", "cutover", "cap", "fees", "notices", "online"]);
   });
   it("everything done: 6 of 6 required on a published park, 7 of 7 unpublished", () => {
     expect(readinessProgress(readinessFor(BASE))).toEqual({ done: 6, required: 6 });
@@ -674,5 +681,68 @@ describe("readinessFactsFrom — the raw rows the loaders hold, made into facts"
     expect(facts.viewerIsOwner).toBe(false);
     // Lapsed paperwork, still lived on — the one occupancy rule.
     expect(facts.occupiedLiveLots).toBe(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+
+describe("who is actually IN, which is not who was invited", () => {
+  /**
+   * The households row counts lots with somebody FILED, which on 2 January
+   * reads "18 of 20 live lots have a household on them" whether or not one
+   * person has a login. The list's other two witnesses — invite_sent_at and
+   * claim_code_issued_at — are both things the OFFICE did. `claimed_at` was
+   * stamped faithfully by 0128's trigger and read by nothing at all, so the
+   * only way to answer "who still can't see their lot?" was to expand
+   * twenty-one rent-roll rows one at a time.
+   */
+  const platform = (f: Partial<ReadinessFacts>) => row(f, "on_platform");
+
+  it("names the households who cannot get in, because at nineteen the names ARE the report", () => {
+    const r = platform({ householdsOnPlatform: 15, householdsNotOnPlatform: ["Dot Lin", "Roy Amberg", "Sam Teague"] });
+    expect(r.label).toContain("15 of 18 households can see their lot");
+    expect(r.label).toContain("Dot Lin, Roy Amberg, Sam Teague");
+    expect(r.done).toBe(false);
+    expect(r.next).toContain("ring LakeLife");
+  });
+
+  it("never quotes a percentage at a park this size", () => {
+    const r = platform({ householdsOnPlatform: 15, householdsNotOnPlatform: ["Dot Lin", "Roy Amberg", "Sam Teague"] });
+    expect(r.label).not.toContain("%");
+    expect(r.label).not.toMatch(/\d\d\.\d/);
+  });
+
+  it("counts the remainder rather than printing a paragraph", () => {
+    const many = ["A One", "B Two", "C Three", "D Four", "E Five", "F Six", "G Seven", "H Eight"];
+    const r = platform({ householdsOnPlatform: 10, householdsNotOnPlatform: many });
+    expect(r.label).toContain("and 2 more");
+    expect(r.label).not.toContain("H Eight");
+  });
+
+  it("says so plainly when everybody is in", () => {
+    const r = platform({ householdsOnPlatform: 18, householdsNotOnPlatform: [] });
+    expect(r.label).toBe("All 18 households can see their lot and their bills");
+    expect(r.done).toBe(true);
+    expect(r.next).toBeNull();
+  });
+
+  it("uses the singular for one household left", () => {
+    const r = platform({ householdsOnPlatform: 17, householdsNotOnPlatform: ["Roy Amberg"] });
+    expect(r.label).toContain("17 of 18 households");
+    expect(r.next).toContain("Print them a slip");
+    expect(r.next).not.toContain("accounts");
+  });
+
+  it("stays off the screen entirely when nobody is filed yet", () => {
+    // Before the roll lands there is no roll to report on, and a row reading
+    // "0 of 0" would be noise on the one screen he reads every morning.
+    const rows = readinessFor({ ...BASE, occupiedLiveLots: 0, reservedLiveLots: 0, householdsOnPlatform: 0, householdsNotOnPlatform: [] });
+    expect(rows.map((r) => r.key)).not.toContain("on_platform");
+  });
+
+  it("is never a chore, published or not — nobody is obliged to use the app", () => {
+    const f = { householdsOnPlatform: 15, householdsNotOnPlatform: ["Dot Lin"] };
+    expect(platform(f).optional).toBe(true);
+    expect(row({ ...f, published: false }, "on_platform").optional).toBe(true);
   });
 });
