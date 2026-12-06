@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { assistSays } from "./claim-assist-actions";
+import { assistSays } from "@/lib/claim-assist-words";
 import { OpsNotInYet } from "@/components/ops/OpsNotInYet";
 import type { NotInYet } from "./claims-data";
 
