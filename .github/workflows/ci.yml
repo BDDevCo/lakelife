@@ -51,13 +51,20 @@
 #
 # ------------------------------------------------------------ lint is soft --
 #
-# `eslint .` currently reports 11 errors and 32 warnings, nearly all unused
-# imports in the simulation suites. Blocking on that would paint this job red
-# on its first run, and a check that is always red is one everybody learns to
-# scroll past — worse than no check, because it looks like coverage.
+# `eslint .` ends non-zero, so it reports and does not block. The paragraph
+# that used to sit here said "11 errors and 32 warnings, nearly all unused
+# imports in the simulation suites", and that has not been true for months.
 #
-# So lint reports and does not block. When the backlog reaches zero, delete the
-# `continue-on-error` line; that single line is the whole switch.
+# Counted today: 28 errors and 1 warning. EVERY ERROR IS IN `output/`, which is
+# the committed snapshot of the old static UI preview — three `.cjs`
+# verification scripts, present twice, whose only sin is `require()`, which is
+# exactly right for a CommonJS file and wrong only because a Next/TypeScript
+# lint config is being pointed at it. `src/` has one warning, an unused local.
+#
+# So the `continue-on-error` line below is not waiting on a backlog of real
+# problems. It is waiting on `output/**` joining the ignore list in
+# eslint.config.mjs, after which lint can become a gate that means something.
+# That is a deliberate decision and not this commit's to make.
 
 name: CI
 
