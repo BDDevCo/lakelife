@@ -130,11 +130,25 @@ describe("the resident's loader actually uses it", () => {
     expect(stayReturn).toBeGreaterThan(stayGuard);
   });
 
-  it("degrades ONLY the maintenance list, and carries the flag to the screen", () => {
-    expect(src()).toMatch(/softRead\(/);
-    // Exactly one soft read. If a money read ever becomes soft, this fails.
-    expect((src().match(/softRead\(/g) ?? []).length).toBe(1);
+  it("degrades ONLY the two lists that are not money or identity, each carrying its own flag", () => {
+    /**
+     * This used to count soft reads and require exactly one, so that a money
+     * read turning soft would fail it. The count was the wrong pin: the second
+     * legitimate soft read — the documents the park has given her, added so a
+     * household can open the lease she signed — broke it while being exactly
+     * the kind of read it exists to permit.
+     *
+     * So it names them instead. Anything else going soft still fails, and now
+     * it fails saying which read it was.
+     */
+    const PERMITTED = ["what you've reported", "your documents"];
+    const soft = [...src().matchAll(/softRead\(\s*"([^"]+)"/g)].map((m) => m[1]);
+    expect(soft.length, "softRead is not being found at all").toBeGreaterThan(0);
+    expect([...soft].sort()).toEqual([...PERMITTED].sort());
+    // Each one must carry its failure to the screen, or "nothing yet" is a lie
+    // the screen tells on a dropped read.
     expect(src()).toMatch(/reportedFailed/);
+    expect(src()).toMatch(/documentsFailed/);
   });
 });
 

@@ -1,9 +1,10 @@
 # WHAT ACTUALLY GUARDS A PULL REQUEST.
 #
-# Until now: nothing. This repository had no .github directory at all, so the
-# only signal on a PR was Vercel's — and Vercel answers one question, "did it
-# deploy", which a change can pass while breaking five hundred tests. Five PRs
-# merged that way. Each was fine, and none of them was CHECKED.
+# Until this file existed: nothing. This repository had no .github directory at
+# all, so the only signal on a PR was Vercel's — and Vercel answers one
+# question, "did it deploy", which a change can pass while breaking five
+# hundred tests. Five PRs merged that way. Each was fine, and none of them was
+# CHECKED.
 #
 # (The "check pending forever" this was opened to fix does not exist. The
 # `Vercel` entry reports through the commit-status API, where `status` and
@@ -11,28 +12,62 @@
 # `state` and it is SUCCESS. The alarm was a misreading; the gap underneath it
 # was real and larger.)
 #
-# ---------------------------------------------------------------- no build --
+# ------------------------------------------------- why there is a build now --
 #
-# This deliberately does NOT run `next build`, for two reasons.
+# This job used to end at "typecheck, tests, lint", and a commit went out green
+# that did not build. `src/app/ops/claim-assist-actions.ts` carries
+# `"use server"`, which means every export of it must be an async function, and
+# `assistSays` — a map from a refusal code to a sentence — is sync.
 #
-# It cannot: the build prerenders /lakes, which reads the database, so without
-# Supabase credentials it fails at export. Verified, not assumed — the run
-# ends with "Export encountered an error on /lakes/page". Making it pass would
-# mean putting production secrets into GitHub Actions to duplicate a build
-# Vercel already runs on every PR with the real ones.
+# NOTHING ABOVE THE COMPILER CAN SEE THAT. It is not a type error: `tsc
+# --noEmit` is clean. It is not a test failure: the function is correct, and the
+# suite imports it directly and passes. It is a rule the Next compiler enforces
+# and no other tool checks. So CI was green, and the Vercel build was red.
 #
-# And it should not: Vercel IS the build check. This job exists to cover what
-# Vercel does not look at, which is everything below.
+# ------------------------------------------- why COMPILE and not a full build --
 #
-# ------------------------------------------------------------ lint is soft --
+# A full `next build` cannot run here. It prerenders /lakes, which sets
+# `revalidate = 3600` and reads the database through the service client, so
+# without credentials it dies at "Export encountered an error on /lakes/page".
+# Verified, not assumed. Making it pass would mean putting the SERVICE-ROLE key
+# — the one that bypasses every RLS policy we have — into GitHub Actions, to
+# duplicate a build Vercel already runs on every PR with the real ones.
 #
-# `eslint .` currently reports 11 errors and 32 warnings, nearly all unused
-# imports in the simulation suites. Blocking on that would paint this job red
-# on its first run, and a check that is always red is one everybody learns to
-# scroll past — worse than no check, because it looks like coverage.
+# `--experimental-build-mode compile` stops before the static-generation phase.
+# It compiles every route and every server module and renders none of them, so
+# it needs no credentials at all: verified with every Supabase variable
+# explicitly unset, exit 0.
 #
-# So lint reports and does not block. When the backlog reaches zero, delete the
-# `continue-on-error` line; that single line is the whole switch.
+# Proved by mutation, which is the only reason to trust it. Re-adding the sync
+# export to that file and running this exact command exits 1 with "Server
+# Actions must be async functions."
+#
+# THE FLAG IS EXPERIMENTAL, and the two ways it can go are not equally safe. If
+# a Next upgrade removes or renames it, the CLI rejects the option and this step
+# goes red — loud, and obvious to fix. If it instead became a quiet no-op that
+# exits 0, this step would pass while checking nothing, which is the shape of
+# every check nobody should trust. So the step counts the bundles the compile
+# actually wrote. 57 today; it fails below 40.
+#
+# ------------------------------------------------------------- lint blocks --
+#
+# It did not, for four months. `eslint .` ended non-zero and the step carried
+# `continue-on-error: true`, because a permanently-red check is one everybody
+# learns to scroll past — worse than no check, because it looks like coverage.
+#
+# The backlog it was waiting on was never real. Of the 29 problems counted on
+# 6 Dec, 28 were in `output/` — delivered artifacts, not source — and they were
+# `require()` in CommonJS files, which is correct. Ignoring that directory (see
+# eslint.config.mjs) left exactly one finding in `src`: an unused `groups`
+# expression in ProfileWizard, a superseded copy of a rule the picker already
+# applies through `canOffer`. Deleted. Lint is now genuinely clean, so it
+# blocks, and a new error in `src` stops being something to scroll past.
+#
+# Warnings still only report — `eslint` exits 0 on them, and no
+# `--max-warnings` is set. That is deliberate: the config downgrades the
+# unused-variable rule to a warning on purpose (its own comment explains why),
+# and promoting every warning to a merge-stopper is how a team learns to write
+# `// eslint-disable` instead of reading the message.
 
 name: CI
 
@@ -49,7 +84,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Typecheck, tests, lint
+    name: Typecheck, build, tests, lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -73,6 +108,22 @@ jobs:
       - name: Typecheck
         run: npx tsc --noEmit
 
+      # The step the long comment above is about: compile every route without
+      # rendering any of them. No environment variables, on purpose — if this
+      # ever needs a credential, something is being executed that should not be.
+      - name: Build (compile only)
+        run: |
+          npm run build:compile
+          bundles=$(find .next/server/app -name 'page.js' | wc -l | tr -d ' ')
+          echo "compiled $bundles page bundles"
+          if [ "$bundles" -lt 40 ]; then
+            echo "::error::The compile wrote only $bundles page bundles (57 when this"\
+                 "gate was written, floor 40). Either routes were deleted wholesale, or"\
+                 "--experimental-build-mode compile has stopped compiling and this step"\
+                 "is now checking nothing. Run 'npm run build:compile' and look."
+            exit 1
+          fi
+
       # No environment variables on purpose. The suite runs without a database
       # today and that is a property worth keeping: a test that needs
       # production credentials is a test that can fail for reasons that have
@@ -80,6 +131,6 @@ jobs:
       - name: Tests
         run: npx vitest run
 
+      # Blocks since 6 Dec 2026. Errors fail the job; warnings report.
       - name: Lint
         run: npx eslint .
-        continue-on-error: true

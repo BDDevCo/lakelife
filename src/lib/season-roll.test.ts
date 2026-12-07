@@ -13,7 +13,7 @@
  *      blank ice-out (pier installs bookable under January ice — rule 7).
  */
 
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   dayStatus,
   effectiveSeason,
@@ -241,7 +241,24 @@ describe("date primitives", () => {
 // ---------------------------------------------------------------------------
 
 describe("findOrCreateLake — a born lake can sell what it was born for (audit finding 2)", () => {
-  it("normalises the donor's season onto the current season year, still unconfirmed", async () => {
+  /**
+   * THIS TEST USED TO HAVE A SEASON OF ITS OWN.
+   *
+   * It asserted the born lake's year was `todayLakeDate()`'s year, which is
+   * the one thing the fix deliberately does NOT promise: a season ends before
+   * its year does, so from the pull deadline in mid-November the season still
+   * being sold is NEXT spring. The test therefore went red every 15 November
+   * and stayed red to 31 December — the whole run-up to January, with every
+   * real failure hiding behind it.
+   *
+   * The clock is now frozen and the dates asserted exactly, on BOTH sides of
+   * that branch: one date inside the season, one past its deadline. Reading
+   * the real clock is what made it flaky; `effectiveSeason`'s own arithmetic
+   * stays pinned in BUG 1 above, where the `today` is passed in.
+   */
+  const bornFromStaleDonor = async (utcNow: string) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(utcNow));
     insertedRows.length = 0;
     // A donor row nobody has trued up for years — the worst realistic case.
     donorRow = { ice_out_actual: "2019-03-21", hard_freeze_est: "2019-11-22", pull_deadline: "2019-11-14" };
@@ -249,27 +266,47 @@ describe("findOrCreateLake — a born lake can sell what it was born for (audit 
     const res = await findOrCreateLake("Witmer", "customer");
     expect(res.ok).toBe(true);
     expect(res.created).toBe(true);
+    return insertedRows[0];
+  };
 
-    const row = insertedRows[0];
-    const y = Number(todayLakeDate().slice(0, 4));
-    expect(row.ice_out_actual).toBe(`${y}-03-21`);
-    expect(row.hard_freeze_est).toBe(`${y}-11-22`);
-    expect(row.pull_deadline).toBe(`${y}-11-14`);
+  const assertSellableSeason = (row: Record<string, unknown>, year: number) => {
+    expect(row.ice_out_actual).toBe(`${year}-03-21`);
+    expect(row.hard_freeze_est).toBe(`${year}-11-22`);
+    expect(row.pull_deadline).toBe(`${year}-11-14`);
     // Rule 7's arithmetic survives the roll.
     expect(pullDeadlineFrom(row.hard_freeze_est as string)).toBe(row.pull_deadline);
     // Provisional, not confirmed — a human still trues it up.
     expect(row.season_confirmed).toBe(false);
-
     // And the point of the whole fix: water work is bookable on day one.
     expect(
-      dayStatus(`${y}-06-15`, {
-        today: `${y}-04-01`,
+      dayStatus(`${year}-06-15`, {
+        today: `${year}-04-01`,
         isWaterWork: true,
         seasonStart: row.ice_out_actual as string,
         seasonEnd: row.pull_deadline as string,
         fullDates: new Set(),
       }),
     ).toBe("available");
+  };
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("normalises a stale donor onto THIS season while the season is still running", async () => {
+    // 1 June 2026, lake-local: the 2019 window rolls seven years and stops,
+    // because 2026-11-14 has not been reached.
+    const row = await bornFromStaleDonor("2026-06-01T16:00:00Z");
+    expect(todayLakeDate()).toBe("2026-06-01");
+    assertSellableSeason(row, 2026);
+  });
+
+  it("normalises it onto NEXT season once this one's pull deadline has passed", async () => {
+    // 6 December 2026, lake-local: the window is spent, so the lake is born
+    // into spring 2027 — the first season a customer could actually buy.
+    const row = await bornFromStaleDonor("2026-12-06T18:00:00Z");
+    expect(todayLakeDate()).toBe("2026-12-06");
+    assertSellableSeason(row, 2027);
   });
 
   it("a donor with no dates on file births a null (fail-closed) season, not a crash", async () => {

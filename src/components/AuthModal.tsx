@@ -128,17 +128,38 @@ export function AuthModal({
   }
 
   async function emailSignUp() {
-    if (!name || !email || !password || !mobile) {
-      toast("Please fill in name, email, password and mobile.");
+    // THE MOBILE IS OPTIONAL HERE, AND RULE 5 IS UNTOUCHED.
+    //
+    // This form used to refuse without a mobile, which put a phone between a
+    // Haven resident and the lease she came to read — and some of nineteen
+    // households do not have one. The requirement it was standing in for lives
+    // at the moment of BOOKING (src/app/book/actions.ts:366 checks
+    // phone_verified and refuses), which is where "a crew must be able to
+    // reach you" actually means something. Nothing in the park module reads
+    // phone_verified at all.
+    //
+    // It also made `docs/a2p-resubmission.md` false in the exact direction the
+    // carrier rejected the campaign on 4 October: consent to texts cannot be a
+    // condition of creating an account. Now the screen matches the filing.
+    if (!name || !email || !password) {
+      toast("Please fill in name, email and password.");
       return;
     }
+    const mobileGiven = mobile.trim().length > 0;
+    // A resident who gave no mobile is not sent to a screen asking her to
+    // verify one; she goes where she was heading.
+    const afterSignUp = mobileGiven ? "/verify" : (dest ?? "/portal");
     setBusy(true);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: `${siteUrl()}/auth/callback?next=/verify`,
-        data: { full_name: name, phone: mobile },
+        emailRedirectTo: `${siteUrl()}/auth/callback?next=${encodeURIComponent(afterSignUp)}`,
+        // A BLANK PHONE IS NOT A PHONE. `phone: ""` would hand every reader
+        // downstream an empty string that looks like something she typed, and
+        // a guard asking "did she give us a number?" cannot tell that from a
+        // number we sanitised away. The key is omitted instead.
+        data: mobileGiven ? { full_name: name, phone: mobile } : { full_name: name },
       },
     });
     setBusy(false);
@@ -149,21 +170,33 @@ export function AuthModal({
     }
 
     // Remember the number so the verify screen can pre-fill it.
-    try {
-      sessionStorage.setItem("ll_pending_phone", mobile);
-    } catch {}
+    if (mobileGiven) {
+      try {
+        sessionStorage.setItem("ll_pending_phone", mobile);
+      } catch {}
+    }
 
     if (data.session) {
       // Email confirmation is OFF — we're logged straight in.
-      toast("Account created — email on file. Now verify your mobile.");
+      toast(
+        mobileGiven
+          ? "Account created — email on file. Now verify your mobile."
+          : "Account created — email on file.",
+      );
       // The destination survives the mobile check rather than being dropped
       // at it: a resident creating an account FROM her invite link would
       // otherwise verify her phone and land in the lake-services welcome
       // wizard, with the link she came in on nowhere on screen.
-      router.push(dest ? `/verify?next=${encodeURIComponent(dest)}` : "/verify");
+      router.push(
+        mobileGiven && dest ? `/verify?next=${encodeURIComponent(dest)}` : afterSignUp,
+      );
     } else {
       // Email confirmation is ON — they must click the link first.
-      toast("Account created! Check your email to confirm, then verify your mobile.");
+      toast(
+        mobileGiven
+          ? "Account created! Check your email to confirm, then verify your mobile."
+          : "Account created! Check your email to confirm.",
+      );
       onClose();
     }
   }
@@ -256,7 +289,7 @@ export function AuthModal({
             )}
             {mode === "signup" && (
               <div className="ll-field">
-                <label>Mobile — required, we verify by text</label>
+                <label>Mobile — optional</label>
                 <input
                   inputMode="tel"
                   autoComplete="tel"
@@ -264,6 +297,11 @@ export function AuthModal({
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value)}
                 />
+                <p className="mut" style={{ fontSize: 12, marginTop: 6, marginBottom: 0, lineHeight: 1.5 }}>
+                  Leave it blank if you&rsquo;d rather not — you can add it any
+                  time. You only need a verified number before you book work, so
+                  a crew can reach you on the day.
+                </p>
               </div>
             )}
 

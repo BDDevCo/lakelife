@@ -4,8 +4,9 @@ import { getOpsParks, getParkEnquiries } from "@/app/ops/parks-data";
 import { getProcessorQueue } from "@/app/parks/processor-actions";
 import { getPlatformBillingGaps } from "@/app/ops/park-fee-data";
 import { getStuckInFlight, getUnreadProcessorEvents } from "@/app/ops/money-rail-data";
-import { getStuckHouseholds, getClaimTally, type ClaimTally } from "@/app/ops/claims-data";
+import { getStuckHouseholds, getClaimTally, getNotInYet, type ClaimTally } from "@/app/ops/claims-data";
 import { OpsStuckClaims } from "@/components/OpsStuckClaims";
+import { OpsNotInYet } from "@/components/ops/OpsNotInYet";
 import { getSmsHealth, type SmsHealth } from "@/app/ops/sms-health";
 import { OpsSmsHealth } from "@/components/OpsSmsHealth";
 import { getAutomationHealth, automationVerdict, type AutomationHealth } from "@/app/ops/automation-health";
@@ -164,7 +165,7 @@ export default async function OpsPage() {
   // tally that had already come back fine, inventing a quiet state out of the
   // other read's failure. Settling them separately keeps that apart by
   // construction.
-  const [smsRes, mailRes, autoRes, stuckRes, tallyRes, parksRes, feesRes, enquiriesRes] = await Promise.allSettled([
+  const [smsRes, mailRes, autoRes, stuckRes, tallyRes, notInRes, parksRes, feesRes, enquiriesRes] = await Promise.allSettled([
     getSmsHealth(),
     // AND WHETHER THE OTHER DOOR IS LANDING. Email carries every ops alarm in
     // this product, including the nightly digest — which is exactly why it
@@ -177,6 +178,10 @@ export default async function OpsPage() {
     getAutomationHealth(),
     getStuckHouseholds(),
     getClaimTally(),
+    // EVERYONE WHO STILL HAS TO GET IN, which is not the same list as the one
+    // above: that one needs a refusal, so the household who never attempts the
+    // code — the one the whole assist door exists for — appeared on neither.
+    getNotInYet(),
     getOpsParks(),
     getProposedFees(),
     getParkEnquiries(),
@@ -236,6 +241,17 @@ export default async function OpsPage() {
   };
   if (tallyRes.status === "fulfilled") tally = tallyRes.value;
   else console.error("[ops] claim tally unavailable", why(tallyRes));
+
+  // AND WHO STILL HAS TO. `notInChecked` false is the same point as the
+  // tally's: an empty list from a read that never ran must not arrive on
+  // screen as "everybody is in", which is the most reassuring way to be wrong.
+  let notInYet: Awaited<ReturnType<typeof getNotInYet>> = [];
+  let notInChecked = true;
+  if (notInRes.status === "fulfilled") notInYet = notInRes.value;
+  else {
+    notInChecked = false;
+    console.error("[ops] who-is-not-in-yet unavailable", why(notInRes));
+  }
 
   // Parks are read defensively for the same reason as the rest: a brand-new
   // module is the likeliest thing to throw, and losing the jobs board over an
@@ -438,6 +454,11 @@ export default async function OpsPage() {
             park loaded, and the card could not tell because it had never
             been told one existed. */}
         <OpsStuckClaims stuck={stuck} tally={tally} parks={parks} />
+
+        {/* The list the assist door is actually reached from. Below the stuck
+            card because a household who has TRIED and failed is having a worse
+            day than one who has not started. */}
+        <OpsNotInYet rows={notInYet} checked={notInChecked} />
 
         {escalations.length > 0 && (
           <div className="ll-card ll-card-pad" style={{ marginTop: 18, borderLeft: "4px solid var(--gold)" }}>

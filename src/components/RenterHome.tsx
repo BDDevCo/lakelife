@@ -38,6 +38,28 @@ function pretty(iso: string | null): string {
 }
 
 /**
+ * THE PARK'S FILING VOCABULARY, IN WORDS SHE WOULD USE.
+ *
+ * 0140's `kind` and `channel` are database enums — `park_lease`, `hand` — and
+ * a resident's screen must not print either. Unknown values fall through to a
+ * plain noun rather than showing the raw token, because a new kind added to
+ * the migration should degrade to "Document", never to "amenity_rules".
+ */
+const DOC_KIND_WORDS: Record<string, string> = {
+  park_lease: "Your lease",
+  park_rules: "Park rules",
+  amenity_rules: "Amenity rules",
+  notice: "Notice",
+  other: "Document",
+};
+
+const DOC_CHANNEL_WORDS: Record<string, string> = {
+  email: "Emailed to you",
+  hand: "Handed to you",
+  post: "Posted to you",
+};
+
+/**
  * THE OFFICE'S ANSWER, SHOWN TO THE PERSON IT IS ABOUT.
  *
  * `resolvePaymentClaim` makes the office type what they checked, and 0074's
@@ -234,6 +256,12 @@ function HowToPay({ parkName, parkAddress }: { parkName: string; parkAddress: st
 
 export function RenterHome({ view }: { view: RenterHomeView }) {
   const b = view.bill;
+  // HER LEASE, IF THE PARK HAS FILED ONE. The loader lists her deliveries
+  // newest first, so the first lease in that list is the one that stands — a
+  // second copy of the same lease is a later delivery, not a different
+  // agreement. Null when the park has filed nothing, which is every household
+  // today, and the card then claims nothing.
+  const leaseLink = (view.documents ?? []).find((d) => d.kind === "park_lease")?.link ?? null;
 
   return (
     <div className="wrap" style={{ paddingTop: 20, paddingBottom: 48, maxWidth: 620 }}>
@@ -631,6 +659,18 @@ export function RenterHome({ view }: { view: RenterHomeView }) {
           <div className="mut" style={{ fontSize: 12 }}>
             {view.leavingOn ? `ends ${pretty(view.leavingOn)}` : "rolls on"}
           </div>
+          {/* THE CARD THAT NAMED HER AGREEMENT AND COULD NOT SHOW IT.
+              It printed "monthly · rolls on" and stopped, which is a fact
+              about a document she had no way to read. When the park has filed
+              her lease, this is the way into it; when it has not, the card
+              says only what it knows and adds nothing. */}
+          {leaseLink && (
+            <div style={{ marginTop: 6 }}>
+              <a href={leaseLink} target="_blank" rel="noreferrer" style={{ fontSize: 12.5, fontWeight: 700 }}>
+                Read your lease
+              </a>
+            </div>
+          )}
         </div>
       </div>
 
@@ -760,6 +800,61 @@ export function RenterHome({ view }: { view: RenterHomeView }) {
           a former resident is not owed a live screen about a pad somebody else
           now lives on, and must not be able to report a broken step on it. The
           money half above stays. */}
+
+      {/* ----------------------------------------------------- documents --
+          WHAT THE PARK HAS GIVEN HER, AND A WAY TO OPEN IT.
+
+          The card above said "Your agreement — monthly, rolls on" and was not
+          a link, and nothing else on this screen was either. Her lease lived
+          in a table a browser has no path to, and the only copy that could be
+          opened was a one-time link in a delivery email — which a lease handed
+          over at a kitchen table never had. Signed on 1 January, there was
+          nothing to open in March.
+
+          NOT hidden when the tenancy has ended, unlike the maintenance card
+          below. A former resident is not owed a live screen about a pad
+          somebody else lives on; she is absolutely still owed the lease she
+          signed and whatever notices she was given. Same reasoning as the
+          money half. */}
+      {(view.documentsFailed || (view.documents?.length ?? 0) > 0) && (
+        <div className="ll-card ll-card-pad" style={{ marginTop: 12 }}>
+          <h3 style={{ fontSize: 15, margin: 0 }}>From your park</h3>
+          {view.documentsFailed ? (
+            <p style={{ fontSize: 13, margin: "6px 0 0", lineHeight: 1.55, color: "var(--ink-warn)" }}>
+              {/* Explicit {" "} for the same reason as the card below: JSX
+                  trims each line's leading whitespace. */}
+              We couldn&apos;t load your documents just now — so this is{" "}
+              <em>not</em> a list of nothing. Try reloading in a moment, and
+              ring the office if it keeps happening.
+            </p>
+          ) : (
+            <div style={{ marginTop: 6 }}>
+              {(view.documents ?? []).map((d, i) => (
+                <div key={i} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                  <a href={d.link} target="_blank" rel="noreferrer" style={{ fontSize: 13.5, fontWeight: 700 }}>
+                    {d.title}
+                  </a>
+                  <div className="mut" style={{ fontSize: 12.5, marginTop: 2 }}>
+                    {DOC_KIND_WORDS[d.kind] ?? "Document"}
+                    {d.version ? ` · ${d.version}` : ""}
+                    {` · ${DOC_CHANNEL_WORDS[d.channel] ?? "Given to you"} ${pretty(d.givenOn)}`}
+                  </div>
+                </div>
+              ))}
+              {/* THE SENTENCE THAT KEEPS THIS HONEST, and it is the same one
+                  the delivery email carries: LakeLife is the courier, the
+                  agreement is hers and the park's. This card must never read
+                  as though we hold the agreement or witnessed it. */}
+              <p className="mut" style={{ fontSize: 12, margin: "8px 0 0", lineHeight: 1.5 }}>
+                These are your park&apos;s own files, kept here so you can open
+                them any time. Your agreement is with the park — LakeLife
+                handles the billing and isn&apos;t a party to it.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
       {!view.tenancyEnded && (
       <div className="ll-card ll-card-pad" style={{ marginTop: 12 }}>
         <h3 style={{ fontSize: 15, margin: 0 }}>What you reported</h3>

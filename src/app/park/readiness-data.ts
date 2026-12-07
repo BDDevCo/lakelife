@@ -170,7 +170,14 @@ export async function getReadinessFacts(
 
   const renters = mustRead(
     "the households",
-    await admin.from("park_renters").select("id, email, phone_on_file_with_park, invite_sent_at, claim_code_issued_at").eq("park_id", parkId),
+    // `user_id` and `display_name` because "we invited them" is not "they're
+    // in". claimed_at is stamped by 0128's trigger and was read by NOTHING —
+    // the only occurrence of the string outside its writers was a comment —
+    // so the office could only answer "who still can't see their lot?" by
+    // expanding twenty-one rent-roll rows one at a time. user_id is the
+    // present-tense fact (a released file clears it, claimed_at keeps its
+    // was-ever stamp), and the name is what makes the row actionable.
+    await admin.from("park_renters").select("id, display_name, user_id, email, phone_on_file_with_park, invite_sent_at, claim_code_issued_at").eq("park_id", parkId),
   );
 
   // Any bill ever raised: the fact that ends the first-run card.

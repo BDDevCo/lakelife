@@ -34,7 +34,7 @@ import { ordinal, preCutover, lotOccupancy } from "./today-helpers";
 import { lakeDateOf } from "@/lib/booking";
 
 export type ReadinessKey =
-  | "lots" | "rates" | "households" | "cutover" | "rent_due" | "cap"
+  | "lots" | "rates" | "households" | "on_platform" | "cutover" | "rent_due" | "cap"
   | "fees" | "map" | "terms" | "published" | "notices" | "online";
 
 /** The facts the rows are derived from, each named for the column it comes off. */
@@ -74,6 +74,22 @@ export interface ReadinessFacts {
    * typed still counts, because the office cannot ring what it was not given.
    */
   householdsMissingContact: number;
+  /**
+   * Households on an approved/active row whose file is ATTACHED TO AN ACCOUNT
+   * — park_renters.user_id set.
+   *
+   * "We invited them" is not "they're in". The list counted invite_sent_at and
+   * claim_code_issued_at, both of which are things the OFFICE did, and
+   * claimed_at was stamped faithfully by 0128's trigger and read by nothing at
+   * all. So on 2 January the only way to answer "who still cannot see their
+   * lot?" was to expand twenty-one rent-roll rows one at a time.
+   *
+   * user_id rather than claimed_at on purpose: claimed_at is a was-ever stamp
+   * that survives a release, and this row is about who can open the app today.
+   */
+  householdsOnPlatform: number;
+  /** Those same households who are NOT, by name — at nineteen, the names ARE the report. */
+  householdsNotOnPlatform: readonly string[];
   /** parks.cutover_date. */
   cutoverOn: string | null;
   /** parks.rent_due_day — NOT NULL, default 1, so this row is always done. */
@@ -273,6 +289,56 @@ export function readinessFor(f: ReadinessFacts): ReadinessRow[] {
         next: contactNext,
         href: "/park",
       });
+    }
+  }
+
+  // 3b. Who is actually IN — park_renters.user_id on a held row.
+  //
+  //     The row above counts lots with a household FILED, which on 2 January
+  //     reads "18 of 20 live lots have a household on them" whether or not one
+  //     single person has a login. The two rows next to each other are the
+  //     whole point: one is the roll, this one is the platform.
+  //
+  //     NAMES, NOT A PERCENTAGE. At nineteen households a percentage moves
+  //     five points per person and tells him nothing he can act on; the names
+  //     are the call list. Capped so the label cannot become a paragraph, with
+  //     the remainder counted rather than dropped.
+  //
+  //     OPTIONAL, ALWAYS. Nobody is obliged to use the app — a household on
+  //     paper by choice is not a defect (0055 is explicit that a paper
+  //     household who pays on time is not a lesser one), so this must never be
+  //     a chore the list keeps him on for ever. It is here to be read.
+  {
+    const filed = f.occupiedLiveLots + f.reservedLiveLots;
+    const inCount = f.householdsOnPlatform;
+    const out = f.householdsNotOnPlatform;
+    if (filed > 0) {
+      if (out.length === 0) {
+        rows.push({
+          key: "on_platform", done: true, optional: true,
+          label: `All ${plural(inCount, "household", "households")} can see their lot and their bills`,
+          next: null,
+          href: "/park",
+        });
+      } else {
+        const SHOWN = 6;
+        const named = out.slice(0, SHOWN).join(", ");
+        const rest = out.length - SHOWN;
+        rows.push({
+          key: "on_platform",
+          // Not "done", and not a failure either: it is a count he should see
+          // every morning until it stops moving.
+          done: inCount > 0 && out.length === 0,
+          optional: true,
+          label:
+            `${inCount} of ${plural(inCount + out.length, "household", "households")} can see their lot`
+            + ` — not yet: ${named}${rest > 0 ? ` and ${rest} more` : ""}`,
+          next: out.length === 1
+            ? "Print them a slip, or ring LakeLife and we'll link their account"
+            : "Print each of them a slip, or ring LakeLife and we'll link their accounts",
+          href: "/park",
+        });
+      }
     }
   }
 
@@ -632,6 +698,19 @@ export function readinessFactsFrom(pre: ReadinessPreRead): { facts: ReadinessFac
     if (!file.email || !file.phone_on_file_with_park) missing.add(r.renter_id);
   }
 
+  // WHO CAN ACTUALLY OPEN THE APP. Same held set as the contact count above,
+  // so the two rows can never disagree about who is on the roll.
+  const onPlatform = new Set<string>();
+  const notOnPlatform: string[] = [];
+  for (const r of held) {
+    if (!r.renter_id) continue;
+    const file = fileById.get(r.renter_id);
+    if (!file) continue;
+    if (file.user_id != null) onPlatform.add(r.renter_id);
+    else notOnPlatform.push((file.display_name as string) ?? "a household with no name on file");
+  }
+  notOnPlatform.sort((a, b) => a.localeCompare(b));
+
   const liveRates = pre.rates.filter((r) => liveIds.has(r.park_lot_id as string));
   const liveLotsWithRate = new Set(liveRates.map((r) => r.park_lot_id as string)).size;
   const monthlyRoll = liveRates
@@ -652,6 +731,8 @@ export function readinessFactsFrom(pre: ReadinessPreRead): { facts: ReadinessFac
       occupiedLiveLots: occupancy.occupiedLotIds.size,
       reservedLiveLots: occupancy.reservedLotIds.size,
       householdsMissingContact: missing.size,
+      householdsOnPlatform: onPlatform.size,
+      householdsNotOnPlatform: notOnPlatform,
       cutoverOn: (park.cutover_date as string | null) ?? null,
       rentDueDay: Number(park.rent_due_day ?? 1),
       maxAgreementMonths: park.max_agreement_months == null ? null : Number(park.max_agreement_months),

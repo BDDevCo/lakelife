@@ -17,6 +17,14 @@ type Lawn = "small" | "medium" | "large";
  * SERVICE_GROUPS is a hardcoded catalogue and `services` arrives filtered to
  * ACTIVE rows, so a name here with no matching row rendered a tile whose live
  * price read $0 — tickable, free, on the first screen a customer ever sees.
+ * And it did not stop at the tile: the Recap listed the same service at "$0",
+ * then /book said "No services chosen yet" to somebody who had chosen two. A
+ * closed loop with an invented zero in it.
+ *
+ * This IS the rule, and the picker calls it inline (:529, pinned by a source
+ * scan in the test beside this file). An earlier, superseded copy of the same
+ * idea sat here as a `groups` expression nothing read — deleted 6 Dec; the
+ * lint warning for an unused variable is what found it.
  *
  * Making the catalogue subordinate to the database is rule 8 (pricing lives in
  * the DB) applied to availability as well as price. It also means a service
@@ -269,16 +277,6 @@ export function ProfileWizard({
     toys: draft.toys.map((name) => ({ name })),
   });
   const rule = (name: string) => services.find((s) => s.name === name);
-  // FOUR LISTS MUST AGREE. SERVICE_GROUPS (:121-150) is hand-typed and offered
-  // two services that are `active = false` in the catalogue this page is given
-  // (profile/setup/page.tsx:63 filters on active). `rule()` returned undefined
-  // for both, so the driveway tiles priced them at "$0 a push", the Recap
-  // listed them at "$0", and /book then said "No services chosen yet" to
-  // somebody who had chosen two — a closed loop with an invented zero in it.
-  // The picker now offers only what the catalogue actually carries.
-  const groups = SERVICE_GROUPS
-    .map((g) => ({ ...g, items: g.items.filter((i) => !!rule(i.name)) }))
-    .filter((g) => g.items.length > 0);
   const priceOf = (name: string) => {
     const r = rule(name);
     return r ? priceService(r, pp()) : 0;

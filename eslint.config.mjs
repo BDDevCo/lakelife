@@ -42,6 +42,23 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+
+    /**
+     * `output/` IS NOT SOURCE, AND LINTING IT KEPT LINT FROM BEING A GATE.
+     *
+     * 379 tracked files of delivered artifacts — the brand guide, the launch
+     * kit, the product handbook, the static UI preview, PDFs and four zips.
+     * Nothing in `src` imports from it and nothing has touched it since 18 Oct.
+     *
+     * Three `.cjs` verification scripts in there (present twice, once loose and
+     * once inside the Claude Code package) use `require()`, which is exactly
+     * right for a CommonJS file and flagged only because a Next/TypeScript lint
+     * config was being pointed at it. That was 28 of the 29 problems `eslint .`
+     * reported, and the whole reason the CI lint step had to stay advisory —
+     * a permanently-red check nobody reads. Ignoring the directory is what
+     * turned that step into one that means something.
+     */
+    "output/**",
   ]),
 ]);
 

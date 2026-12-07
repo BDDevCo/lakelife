@@ -1,5 +1,6 @@
 import type { StuckHousehold, ClaimTally } from "@/app/ops/claims-data";
 import { quietClaimState, type QuietPark } from "@/app/ops/claims-quiet";
+import { LinkItForHer } from "@/components/ops/LinkItForHer";
 
 /**
  * WHO IS STUCK GETTING IN.
@@ -119,15 +120,21 @@ export function OpsStuckClaims({
             <span className="mut" style={{ fontSize: 13 }}>
               {s.attempts} tries · {s.latest}
             </span>
-            {/* The one thing ops can DO from here, said plainly. There is no
-                button: reissuing is the park office's action on their own
-                roll, and quietly reaching into their park from here would be
-                a worse habit than one phone call. */}
+            {/* REISSUING STILL HAS NO BUTTON, and that is deliberate: a fresh
+                slip is the park office's action on their own roll, and quietly
+                reaching into their park from here would be a worse habit than
+                one phone call. */}
             {s.reissue && (
               <span className="ll-pill" style={{ fontSize: 11.5 }}>
                 a fresh slip fixes this
               </span>
             )}
+            {/* LINKING IT FOR HER DOES, because it is ops's job and nobody
+                else's. Her own screen has been telling her to ring and ask for
+                exactly this since the claim path shipped, while 0128's guard
+                refused the only route and named an override that nothing in
+                the codebase ever set. 0204 built the door; this is it. */}
+            <LinkItForHer renterId={s.renterId} displayName={s.displayName} />
           </div>
         ))}
       </div>

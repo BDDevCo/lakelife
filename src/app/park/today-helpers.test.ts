@@ -36,6 +36,9 @@ const facts = (over: Partial<TaskFacts> = {}): TaskFacts => ({
   disputedCount: 0,
   unallocatedCosts: [],
   holdoverLots: [],
+  // The Haven's real grounds fee, so a test that puts a lot in holdoverLots
+  // asserts against the figure the owner will actually read.
+  holdoverFeePerLotMonthly: 142.53,
   pendingRentChanges: [],
   noticed: [],
   billsDue: [],
@@ -593,6 +596,88 @@ describe("who still hasn't signed", () => {
     expect(t.title).toBe("2 households haven't signed the new lease");
     expect(t.detail).toContain("Lots 4, 9");
     expect(t.detail).toMatch(/cap doesn't apply to them yet/);
+  });
+
+  it("puts the MONEY in the card, which is the thing it never mentioned", () => {
+    // The fee is withheld from every inherited tenancy (feesForTenancy) and
+    // that is right — nobody agreed to it. What was wrong is that the
+    // withholding was invisible: this card talked about an agreement cap, the
+    // fees screen mentioned the money, and the readiness row called it a
+    // contact-details chore. Three screens, a third of the fact each.
+    const [t] = generateTasks(facts({ holdoverLots: ["4", "9"] }));
+    expect(t.detail).toContain("$285.06 a month of fees not billed");
+    expect(t.detail).toContain("($142.53 each)");
+  });
+
+  it("drops the 'each' for a single household, and still names the money", () => {
+    const [t] = generateTasks(facts({ holdoverLots: ["9"] }));
+    expect(t.detail).toContain("$142.53 a month of fees not billed");
+    expect(t.detail).not.toContain("each");
+  });
+
+  it("says nothing about money rather than $0.00 when the fee read dropped", () => {
+    // $0.00 here would read as "an unsigned household costs nothing", which is
+    // the precise opposite of the point. Null means unknown.
+    const [t] = generateTasks(facts({ holdoverLots: ["9"], holdoverFeePerLotMonthly: null }));
+    expect(t.detail).not.toContain("$");
+    expect(t.detail).toContain("Lot 9");
+  });
+
+  it("says nothing about money when the park charges no monthly fee at all", () => {
+    const [t] = generateTasks(facts({ holdoverLots: ["9"], holdoverFeePerLotMonthly: 0 }));
+    expect(t.detail).not.toContain("a month of fees not billed");
+  });
+
+  it("is the last thing on the screen BEFORE the park bills, and rises once it does", () => {
+    // Before cutover an unsigned household is the takeover's open list. From
+    // the first billed month it is money going uncollected on every run.
+    const before = generateTasks(facts({
+      holdoverLots: ["9"], cutoverOn: "2027-01-01", today: "2026-12-20",
+    })).find((t) => t.key.startsWith("unsigned_lease"))!;
+    expect(before.urgency).toBe("whenever");
+    expect(before.canDismiss).toBe(true);
+
+    const after = generateTasks(facts({
+      holdoverLots: ["9"], cutoverOn: "2027-01-01", today: "2027-01-02", currentMonth: "2027-01",
+    })).find((t) => t.key.startsWith("unsigned_lease"))!;
+    expect(after.urgency).toBe("soon");
+    // AND IT CANNOT BE DISMISSED while the money is going uncollected: a
+    // dismissal never expired, so one tap in December would have hidden this
+    // through the whole of 2027.
+    expect(after.canDismiss).toBe(false);
+  });
+
+  it("a December dismissal does not hide it in January", () => {
+    // THE TRAP THIS CARD WAS IN. `dismissed_at` is a permanent fact about a
+    // key, and this card goes from "the takeover's open list" before cutover
+    // to money going uncollected on every run after it. One reasonable tap in
+    // December hid it through the whole of 2027.
+    const key = "unsigned_lease:p1";
+    const dismissed = [{ taskKey: key, snoozedUntil: null, dismissedAt: "2026-12-20T00:00:00Z" }];
+
+    const inDecember = visibleTasks(
+      generateTasks(facts({ holdoverLots: ["9"], cutoverOn: "2027-01-01", today: "2026-12-20" })),
+      dismissed, "2026-12-20",
+    );
+    // While it is dismissible, his decision stands.
+    expect(inDecember.map((t) => t.key)).not.toContain(key);
+
+    const inJanuary = visibleTasks(
+      generateTasks(facts({
+        holdoverLots: ["9"], cutoverOn: "2027-01-01", today: "2027-01-02", currentMonth: "2027-01",
+      })),
+      dismissed, "2027-01-02",
+    );
+    // Once it is not, the old dismissal cannot hide it.
+    expect(inJanuary.map((t) => t.key)).toContain(key);
+  });
+
+  it("names the condition that actually blocks the signing door", () => {
+    // All three signing doors refuse without an email AND a phone — his own
+    // standing requirement — and the card asked for a signature without
+    // saying so, which is how a household sits unsigned for a month.
+    const [t] = generateTasks(facts({ holdoverLots: ["4"] }));
+    expect(t.detail).toContain("email and a phone number on file");
   });
 
   it("says where to record a signature, by the control's own label", () => {
