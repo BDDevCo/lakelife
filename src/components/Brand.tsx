@@ -99,19 +99,31 @@ export function Waves() {
  * so the bar carried two links rather than linking at a dead end, which is
  * what [[copy-that-instructs-an-action-the-screen-lacks]] is about.
  *
- * /how-it-works now exists (6 Dec 2026) and is listed here. /services still
- * does not, and is deliberately still absent: the nearest real thing is the
- * live catalogue ON the explainer, so a fourth link would point at a
- * duplicate of the third.
+ * /how-it-works and /for-homeowners both exist now (6 Dec 2026). /services
+ * still does not, and is deliberately still absent: the nearest real thing is
+ * the live catalogue ON the explainer, so a link for it would point at a
+ * duplicate of one already here.
  *
- * ORDER IS THE POINT. "How it works" leads because the lake home leads, and
- * because it is the page a stranger who has never heard of this needs first;
- * "For park owners" is last for the same reason the park doors on the front
- * page are a line rather than cards.
+ * "LAKES WE SERVE" CAME OUT, AND THAT WAS THE TRADE. He caught the symptom on
+ * the live site — "it looks like we just cater to RV parks" — and the masthead
+ * was part of it: the only audience-named link in the bar read "For park
+ * owners". Naming the homeowner fixes that; a fourth link does not fit, and
+ * that is measured rather than assumed. At 901px — the first width where this
+ * nav is not `display: none` — three links fill the bar exactly (853px of
+ * content in 853px of room, beside a 126px wordmark, the 60px tagline and the
+ * 205px auth pair). A fourth adds 129px, overflows the bar by 112px and puts a
+ * horizontal scrollbar across the whole page. An overflowing masthead is a
+ * worse bug than a missing shortcut. /lakes is the one that loses least by
+ * going: it is one tap from BOTH of the links that remain, and every per-lake
+ * page is in the sitemap on its own.
+ *
+ * ORDER IS THE POINT. The homeowner leads because the lake home leads; "For
+ * park owners" is last for the same reason the park doors on the front page
+ * are a line rather than cards.
  */
 const SITE_LINKS = [
+  { href: "/for-homeowners", label: "For homeowners" },
   { href: "/how-it-works", label: "How it works" },
-  { href: "/lakes", label: "Lakes we serve" },
   { href: "/for-parks", label: "For park owners" },
 ] as const;
 

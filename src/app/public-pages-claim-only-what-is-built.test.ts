@@ -64,6 +64,10 @@ const PUBLIC_PAGES = [
   // stands in for.
   "lakes/[slug]/not-found.tsx",
   "for-parks/page.tsx",
+  // The lake homeowner's audience page (6 Dec 2026). It is the one the front
+  // door's lead card opens, and the page most likely to over-promise,
+  // because it sells to the audience the business scales on.
+  "for-homeowners/page.tsx",
   // The product explainer (6 Dec 2026). It is the page most likely to drift
   // into promising things, because selling is its whole job — it describes
   // the seasonal pencil-in, the photo gate and who names the price.

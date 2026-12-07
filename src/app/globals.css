@@ -1615,6 +1615,84 @@ textarea {
   flex: 0 0 auto;
 }
 
+/* A LAKE HOME'S YEAR — /for-homeowners.
+   Four cards, each carrying a brand illustration AND an emoji, because the
+   seasons are the one frame a lake owner already has in their head. `auto-fit`
+   at 230px lands them 4-up on a desktop, 2-up on a tablet and 1-up on a phone
+   without a single breakpoint. The illustration is top-aligned rather than
+   beside the heading so the four pictures line up across the row even when
+   one title wraps to two lines and its neighbours do not. */
+.ll-season-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+.ll-season img {
+  width: 96px;
+  height: 60px;
+  object-fit: contain;
+}
+.ll-season h3 {
+  font-size: 16px;
+  margin: 10px 0 6px;
+}
+.ll-season p {
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+/* WHAT THE PRICE IS MEASURED FROM, AND WHAT YOU GET BACK — /for-homeowners.
+   A column per service rather than `.ll-art-item`'s single row: this one
+   carries the name, the measurement and the photo gate, which is three lines
+   and will not sit beside a picture at 375px. Minimum 240px so the gate
+   sentence keeps to two lines on a phone. */
+.ll-basis-grid {
+  display: grid;
+  gap: 18px 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+.ll-basis-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ll-basis-item img {
+  width: 56px;
+  height: 36px;
+  object-fit: contain;
+  margin-bottom: 4px;
+}
+.ll-basis-item span {
+  color: var(--sub);
+}
+/* The gate is the number that matters most on the page, so it is the one line
+   in the cell that is not muted grey. */
+.ll-basis-item .ll-basis-gate {
+  color: var(--teal-dark);
+  font-size: 13px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* A DECORATIVE EMOJI NEEDS MORE THAN A SPACE AFTER IT.
+   The markup already carries one — verified in the DOM as U+0020, so this is
+   not the JSX whitespace trap — but an emoji glyph has almost no right
+   side-bearing, and at 13-14px "📸 2 photographs" reads as "📸2 photographs"
+   on screen. Caught in a screenshot; no DOM check would ever have shown it.
+   Matched on the attribute rather than a new class so it reaches the
+   explainer's catalogue too, which has the same pattern and the same squeeze,
+   without touching either page's markup. */
+.ll-basis-item span[aria-hidden="true"],
+.ll-season h3 span[aria-hidden="true"],
+.ll-art-item span[aria-hidden="true"] {
+  margin-right: 3px;
+}
+
 /* THE FOUR STEPS, where the emoji IS the picture. The brand set draws
    objects — a house, a pier, a mower — and three of these four steps are not
    objects: "each season gets pencilled in" has nothing to photograph. An

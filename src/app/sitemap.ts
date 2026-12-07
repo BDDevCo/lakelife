@@ -20,6 +20,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // funnel tops; it is linked from the top bar on every public page, which
     // is the half a sitemap entry cannot do by itself.
     { url: `${site}/how-it-works`, changeFrequency: "weekly", priority: 0.9 },
+    // THE AUDIENCE PAGE FOR THE AUDIENCE THAT SCALES. /for-parks has been
+    // here since August and the lake homeowner had no page of their own at
+    // all until 6 Dec 2026 — only the front door's hero. Same weight as its
+    // sibling because it is the same kind of page: the top of a funnel.
+    { url: `${site}/for-homeowners`, changeFrequency: "weekly", priority: 0.9 },
     // The legal set is crawlable on purpose: A2P campaign vetting looks for a
     // public privacy policy and messaging-terms page, and "it exists but is
     // only linked from a modal" is how that check fails.

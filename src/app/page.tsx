@@ -203,14 +203,20 @@ export default async function Home() {
                 renders "Please sign in to book services" with no way to sign
                 in, only "Back to start".
                 It pointed at /lakes for a day, which was honest but thin — a
-                directory answers "do you cover me", not "what is this". It
-                goes to the explainer now that one exists (6 Dec 2026), which
-                is the page that actually describes the product and links on
-                to the lakes itself. A /for-homeowners to match /for-parks
-                still does not exist; that is the follow-up, and not something
-                to fake with a link that lands nowhere. */}
+                directory answers "do you cover me", not "what is this" — and
+                then at the explainer for an hour.
+                IT GOES TO /for-homeowners NOW, the sibling /for-parks has had
+                since August. The explainer is the right page for a stranger
+                who has never heard of this; it is the WRONG page for somebody
+                who has just told us who they are by clicking a card that says
+                "I own a home on a lake", because it opens by explaining the
+                product to all four audiences at once. The audience page
+                answers the question the card asked, shows what each job is
+                measured from, and ends at the sign-up rather than at a
+                directory — and it links on to the explainer for whoever wants
+                the mechanism. */}
             <Link
-              href="/how-it-works"
+              href="/for-homeowners"
               className="ll-public-card lead"
               style={{ textDecoration: "none", color: "inherit" }}
             >
