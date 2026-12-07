@@ -68,6 +68,15 @@ const MENU_DOORS: Record<string, string> = {
   "src/app/profile/data.ts": "the owner's priced menu tiles",
   "src/app/profile/setup/page.tsx": "the service picker during profile setup",
   "src/app/lakes/[slug]/page.tsx": "the public lake page menu",
+  // The fifth, added 6 Dec 2026 — and this guard is what found it. The
+  // explainer prints the catalogue to a stranger, so a package leg opened for
+  // solo booking has to appear there too or the page under-sells the product
+  // to the one audience it was built for.
+  "src/app/how-it-works/page.tsx": "the product explainer's live catalogue",
+  // The sixth, same day. It prints what each service is MEASURED from and
+  // how many photographs it owes — so a package leg opened for solo booking
+  // that is missing here is a service a homeowner is never told the shape of.
+  "src/app/for-homeowners/page.tsx": "the homeowner page's measured catalogue",
 };
 
 /** The package wizard — must keep reading `kind`, or the packages lose legs. */

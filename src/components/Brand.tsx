@@ -92,17 +92,38 @@ export function Waves() {
  * mattered and why a page that cannot know must not guess.
  */
 /**
- * THE PUBLIC LINKS, AND WHY THERE ARE ONLY TWO.
+ * THE PUBLIC LINKS, AND WHY THERE ARE THREE.
  *
  * The October design review draws four — Services, For park owners, How it
- * works, Open my portal. Two of those are pages this product does not have:
- * there is no /services and no /how-it-works, and a bar that links to them
- * would be the dead end [[copy-that-instructs-an-action-the-screen-lacks]]
- * names. These are the two public destinations that exist, and they are the
- * two the homepage already sends people to further down.
+ * works, Open my portal. Two of those were pages this product did not have,
+ * so the bar carried two links rather than linking at a dead end, which is
+ * what [[copy-that-instructs-an-action-the-screen-lacks]] is about.
+ *
+ * /how-it-works and /for-homeowners both exist now (6 Dec 2026). /services
+ * still does not, and is deliberately still absent: the nearest real thing is
+ * the live catalogue ON the explainer, so a link for it would point at a
+ * duplicate of one already here.
+ *
+ * "LAKES WE SERVE" CAME OUT, AND THAT WAS THE TRADE. He caught the symptom on
+ * the live site — "it looks like we just cater to RV parks" — and the masthead
+ * was part of it: the only audience-named link in the bar read "For park
+ * owners". Naming the homeowner fixes that; a fourth link does not fit, and
+ * that is measured rather than assumed. At 901px — the first width where this
+ * nav is not `display: none` — three links fill the bar exactly (853px of
+ * content in 853px of room, beside a 126px wordmark, the 60px tagline and the
+ * 205px auth pair). A fourth adds 129px, overflows the bar by 112px and puts a
+ * horizontal scrollbar across the whole page. An overflowing masthead is a
+ * worse bug than a missing shortcut. /lakes is the one that loses least by
+ * going: it is one tap from BOTH of the links that remain, and every per-lake
+ * page is in the sitemap on its own.
+ *
+ * ORDER IS THE POINT. The homeowner leads because the lake home leads; "For
+ * park owners" is last for the same reason the park doors on the front page
+ * are a line rather than cards.
  */
 const SITE_LINKS = [
-  { href: "/lakes", label: "Lakes we serve" },
+  { href: "/for-homeowners", label: "For homeowners" },
+  { href: "/how-it-works", label: "How it works" },
   { href: "/for-parks", label: "For park owners" },
 ] as const;
 
@@ -116,10 +137,17 @@ export function TopBar({ signedIn, site }: { signedIn?: boolean; site?: boolean 
             Lake<em>Life</em>
           </span>
         </Link>
-        {/* The tagline and the public links compete for the same room, and
-            the links win where both are asked for: a tagline says what we do,
-            a link goes somewhere. */}
-        {site ? (
+        {/* THE LINKS ARE NOT THE TAGLINE'S REPLACEMENT.
+            This was a ternary — ask for the public links and the tagline went
+            away. That traded the one line in the masthead that names the lake
+            business for a nav whose only audience-named item read "For park
+            owners", so the top of every public page leaned toward parks. He
+            caught it on the live site: "it looks like we just cater to RV
+            parks". They cost nothing side by side, because they are never
+            both on screen on a phone: the tagline hides at 640px and the
+            links at 900px. */}
+        <span className="ll-tagline">House, boat &amp; toys — every season.</span>
+        {site && (
           <nav className="ll-sitenav" aria-label="LakeLife">
             {SITE_LINKS.map((l) => (
               <Link key={l.href} href={l.href}>
@@ -127,8 +155,6 @@ export function TopBar({ signedIn, site }: { signedIn?: boolean; site?: boolean 
               </Link>
             ))}
           </nav>
-        ) : (
-          <span className="ll-tagline">House, boat &amp; toys — every season.</span>
         )}
         <div style={{ marginLeft: "auto" }}>
           <TopBarAuth initialSignedIn={signedIn} />

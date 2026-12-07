@@ -60,6 +60,8 @@ export interface OpsFacts {
   stuckHouseholds: number;
   /** Park enquiries with nobody's reply on them yet. */
   parkEnquiries: number;
+  /** Crews who have asked to join and have had no reply (0205). */
+  crewEnquiries: number;
   /** Fees a park has proposed and nobody has answered. */
   proposedFees: number;
   /** Crews who count at all: active, and not a test account. */
@@ -170,6 +172,18 @@ export function opsTasks(f: OpsFacts): OpsTask[] {
       key: "stuck-households",
       said: `${f.stuckHouseholds} ${plural(f.stuckHouseholds, "household")} ${plural(f.stuckHouseholds, "has", "have")} tried more than once to get into their rent screen and still ${plural(f.stuckHouseholds, "is", "are")} not in.`,
       tab: null, verb: "It's further down this page", urgency: "now",
+    });
+  }
+
+  // RANKED ABOVE THE PARK ENQUIRY DELIBERATELY, and it is the only card on
+  // this list whose urgency comes from an absence rather than a backlog: with
+  // zero live crews, one crew who asked to join is worth more than any number
+  // of anything else here.
+  if (f.crewEnquiries > 0) {
+    out.push({
+      key: "crew-enquiries",
+      said: `${f.crewEnquiries} ${plural(f.crewEnquiries, "crew", "crews")} ${plural(f.crewEnquiries, "has", "have")} asked to join and ${plural(f.crewEnquiries, "is", "are")} waiting on a reply.`,
+      tab: "crews", verb: "Open crews", urgency: "now",
     });
   }
 

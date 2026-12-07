@@ -244,17 +244,50 @@ describe("findOrCreateLake — a born lake can sell what it was born for (audit 
   it("normalises the donor's season onto the current season year, still unconfirmed", async () => {
     insertedRows.length = 0;
     // A donor row nobody has trued up for years — the worst realistic case.
-    donorRow = { ice_out_actual: "2019-03-21", hard_freeze_est: "2019-11-22", pull_deadline: "2019-11-14" };
+    const donor = {
+      ice_out_actual: "2019-03-21",
+      hard_freeze_est: "2019-11-22",
+      pull_deadline: "2019-11-14",
+    };
+    donorRow = donor;
     const { findOrCreateLake } = await import("./lake-birth");
     const res = await findOrCreateLake("Witmer", "customer");
     expect(res.ok).toBe(true);
     expect(res.created).toBe(true);
 
     const row = insertedRows[0];
-    const y = Number(todayLakeDate().slice(0, 4));
+    // THE SEASON YEAR IS NOT THE CALENDAR YEAR, AND THIS TEST SAID IT WAS.
+    //
+    // It read the year off todayLakeDate() and hardcoded `${y}-03-21`. That
+    // is right from New Year's Day until the pull deadline and WRONG for the
+    // six weeks after it, because effectiveSeason rolls when the season has
+    // ended, not when the year has — booking.ts says so in capitals, "A
+    // SEASON ENDS BEFORE ITS YEAR DOES", and the hole it was closing ran from
+    // mid-November to 1 January. So this assertion was green for ten and a
+    // half months a year and red for the rest: it broke on its own around 15
+    // November 2026 with nobody having touched either file, and the first
+    // person to see it would have been told the demand-born lake was broken.
+    //
+    // Ask the rule rather than restating it. Deleting the roll inside
+    // lake-birth still fails this, because the expectation rolls and the row
+    // would not.
+    const today = todayLakeDate();
+    const season = effectiveSeason(
+      { iceOut: donor.ice_out_actual, pullDeadline: donor.pull_deadline },
+      today,
+    );
+    const y = Number(String(season.seasonStart).slice(0, 4));
     expect(row.ice_out_actual).toBe(`${y}-03-21`);
     expect(row.hard_freeze_est).toBe(`${y}-11-22`);
     expect(row.pull_deadline).toBe(`${y}-11-14`);
+    // AND THE PROPERTY NO CALENDAR ARITHMETIC CAN DRIFT AWAY FROM, which is
+    // what finding 2 was actually about: a lake born today may not arrive
+    // with its season already over, or the customer who named it to get a
+    // pier installed still cannot book one.
+    expect(
+      String(row.pull_deadline) >= today,
+      "a newborn lake's season had already ended on the day it was born",
+    ).toBe(true);
     // Rule 7's arithmetic survives the roll.
     expect(pullDeadlineFrom(row.hard_freeze_est as string)).toBe(row.pull_deadline);
     // Provisional, not confirmed — a human still trues it up.

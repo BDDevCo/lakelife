@@ -207,7 +207,13 @@ describe("an APP page title is 26", () => {
    * Three app screens were found at 24 on 20 Oct — the crew's job detail,
    * MyAgreements and RenterHome — the same drift the park had before ae65356.
    */
-  const PUBLIC = /^app\/(for-parks|lakes|parks|privacy|terms|sms|referral-terms)\//;
+  // `how-it-works` joined on 6 Dec 2026 — the product explainer, a hero title
+  // on a page a stranger lands on, same family as /for-parks beside it.
+  // `for-homeowners` the same day: the lake homeowner's audience page, the
+  // sibling /for-parks has had since August, and the one the front door's
+  // lead card now opens.
+  // `for-crews` the same day — the third audience page, same hero shape.
+  const PUBLIC = /^app\/(for-crews|for-homeowners|for-parks|how-it-works|lakes|parks|privacy|terms|sms|referral-terms)\//;
 
   it("every app-screen h1 with an explicit size is 26", () => {
     const wrong = headings.filter(
