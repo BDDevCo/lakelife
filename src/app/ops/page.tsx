@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TopBar } from "@/components/Brand";
 import { getOpsParks, getParkEnquiries } from "@/app/ops/parks-data";
+import { getCrewEnquiries } from "@/app/ops/crews-data";
 import { getProcessorQueue } from "@/app/parks/processor-actions";
 import { getPlatformBillingGaps } from "@/app/ops/park-fee-data";
 import { getStuckInFlight, getUnreadProcessorEvents } from "@/app/ops/money-rail-data";
@@ -164,7 +165,7 @@ export default async function OpsPage() {
   // tally that had already come back fine, inventing a quiet state out of the
   // other read's failure. Settling them separately keeps that apart by
   // construction.
-  const [smsRes, mailRes, autoRes, stuckRes, tallyRes, parksRes, feesRes, enquiriesRes] = await Promise.allSettled([
+  const [smsRes, mailRes, autoRes, stuckRes, tallyRes, parksRes, feesRes, enquiriesRes, crewEnquiriesRes] = await Promise.allSettled([
     getSmsHealth(),
     // AND WHETHER THE OTHER DOOR IS LANDING. Email carries every ops alarm in
     // this product, including the nightly digest — which is exactly why it
@@ -180,6 +181,7 @@ export default async function OpsPage() {
     getOpsParks(),
     getProposedFees(),
     getParkEnquiries(),
+    getCrewEnquiries(),
   ]);
 
   const why = (r: PromiseRejectedResult) =>
@@ -252,6 +254,14 @@ export default async function OpsPage() {
   if (enquiriesRes.status === "fulfilled") enquiries = enquiriesRes.value;
   else console.error("[ops] park enquiries unavailable", why(enquiriesRes));
 
+  // Same again for the crew side (0205), and it is the one that matters most:
+  // there is not one active, non-test crew on this platform, so an unread crew
+  // enquiry is the cold start staying cold. Its loader throws rather than
+  // returning [] for exactly that reason — "nobody has asked" is a claim.
+  let crewEnquiries: Awaited<ReturnType<typeof getCrewEnquiries>> = [];
+  if (crewEnquiriesRes.status === "fulfilled") crewEnquiries = crewEnquiriesRes.value;
+  else console.error("[ops] crew enquiries unavailable", why(crewEnquiriesRes));
+
   // Newest loader on the page, so the likeliest to throw — and a fee decision
   // nobody can see is a much smaller problem than a jobs board nobody can.
   let proposedFees: Awaited<ReturnType<typeof getProposedFees>> = [];
@@ -275,6 +285,7 @@ export default async function OpsPage() {
     jobsNeedingCrew: needsAttention.length,
     stuckHouseholds: stuck.length,
     parkEnquiries: enquiries.length,
+    crewEnquiries: crewEnquiries.length,
     // The DECIDABLE ones only. getProposedFees also returns rows that are
     // waived or already charging, and `fee_waived` is terminal — counting
     // those would put a number on the card that never goes down.
@@ -513,7 +524,7 @@ export default async function OpsPage() {
         )}
 
         <OpsShell marginHealth={marginHealth} storageLedger={storageLedger} payoutQueue={payoutQueue} jobs={jobs} vendors={vendors} margin={margin} lakes={lakes} routes={routes} routeDate={tomorrow} threads={threads} crews={crews} coverage={coverage} setupServices={setupServices} needsAttention={needsAttention} preferredJobIds={preferredJobIds} preferredProps={preferredProps} settings={{ marginFloorPct: Math.round(s.marginFloor * 100), surgeCapPct: Math.round(s.surgeCapPct * 100), feeCustomerPct: Math.round(s.platformFeeCustomerPct * 100), feeCrewPct: Math.round(s.platformFeeCrewPct * 100) }} calendarYear={calendarYear} calendarRows={calendarRows}
-          parks={parks} enquiries={enquiries}
+          parks={parks} enquiries={enquiries} crewEnquiries={crewEnquiries}
           processorQueue={processorQueue}
           openingTab={openingTab} />
       </div>

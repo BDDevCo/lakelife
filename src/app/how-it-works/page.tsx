@@ -237,11 +237,13 @@ export default async function HowItWorksPage() {
               </Link>
             </div>
 
-            {/* A CREW HAS NO PUBLIC PAGE YET, so this says what is true — that
-                the way in is a conversation — rather than linking somewhere
-                that would turn them away. He named service businesses as one
-                of the audiences with nothing; this is a line, not the page
-                they still need. */}
+            {/* THE CREW HAS A PAGE NOW (6 Dec 2026). This card carried a
+                mailto for a day, because saying "the way in is a conversation"
+                was better than linking somewhere that would turn them away.
+                /for-crews says the same thing with the arithmetic, the
+                requirements and a form behind it — and this is the only link
+                to it inside the site, since the top bar measurably holds three
+                links and not four. */}
             <div className="ll-card ll-card-pad">
               <Image src="/brand/mow.svg" alt="" aria-hidden="true" width={190} height={56} />
               <h3 style={{ fontSize: 16, margin: "10px 0 6px" }}>🛻 You do the work</h3>
@@ -250,9 +252,9 @@ export default async function HowItWorksPage() {
                 rates on their own card, and get the record of what they did kept
                 for them. We are onboarding crews now.
               </p>
-              <a href="mailto:hello@lakelife.ai?subject=Crew%20enquiry" className="ll-textlink">
-                Talk to us →
-              </a>
+              <Link href="/for-crews" className="ll-textlink">
+                LakeLife for crews →
+              </Link>
             </div>
           </div>
         </section>

@@ -1679,6 +1679,36 @@ textarea {
   margin-top: 2px;
 }
 
+/* WHAT A CREW MUST PROVIDE — /for-crews.
+   A numbered list, because it is a checklist somebody works through, and the
+   items come straight out of `activationGaps` — the function that actually
+   refuses to route an incomplete crew — so they are sentences, not labels, and
+   they wrap. */
+.ll-reqs {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  /* THE NUMBERS HAVE TO BE ASKED FOR. The global reset sets
+     `list-style-type: none` on every list, so an <ol> renders as an indented
+     block with no markers at all — which is what shipped for the first
+     screenshot: six requirements, 22px of indent, and nothing explaining why.
+     Caught by eye; the DOM reported a perfectly healthy list. */
+  list-style: decimal outside;
+}
+.ll-reqs li {
+  /* Spacing on the items, not `gap` on a grid: `display: grid` blockifies the
+     children and is the other way this list can lose its markers. */
+  margin-bottom: 8px;
+}
+.ll-reqs li:last-child {
+  margin-bottom: 0;
+}
+.ll-reqs li::marker {
+  color: var(--teal-dark);
+  font-weight: 800;
+}
+
 /* A DECORATIVE EMOJI NEEDS MORE THAN A SPACE AFTER IT.
    The markup already carries one — verified in the DOM as U+0020, so this is
    not the JSX whitespace trap — but an emoji glyph has almost no right

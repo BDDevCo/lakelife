@@ -22,7 +22,8 @@ import {
 /** Production, on the day this was written. */
 const QUIET: OpsFacts = {
   escalations: 0, payoutsReturned: 0, crewsInTheRed: 0, payoutsQueued: 0,
-  jobsNeedingCrew: 0, stuckHouseholds: 0, parkEnquiries: 0, proposedFees: 0,
+  jobsNeedingCrew: 0, stuckHouseholds: 0, parkEnquiries: 0,
+  crewEnquiries: 0, proposedFees: 0,
   liveCrews: 0, orphanServices: 0, coverageHoles: 0, coveragePairs: 0,
   unpricedCrews: 0, unreadThreads: 0, requestsWaiting: 0,
   parksAwaitingPayments: 0, parksNotBillable: 0, monthsUnbilled: 0, unbilledCents: 0,

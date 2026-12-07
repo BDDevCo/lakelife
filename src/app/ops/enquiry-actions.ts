@@ -5,7 +5,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { assertOps } from "./data";
 
 /**
- * MARK A PARK ENQUIRY ANSWERED.
+ * MARK AN ENQUIRY ANSWERED — park (0164) or crew (0205).
  *
  * The card reads only unanswered ones, so this is what stops the list growing
  * forever — an enquiry board that never shrinks is one somebody stops reading,
@@ -15,13 +15,25 @@ import { assertOps } from "./data";
  * always be true, and "who said they had replied to this person" is the
  * question asked when somebody says nobody ever got back to them.
  */
-export async function markEnquiryHandled(id: string): Promise<{ ok: boolean; error?: string }> {
+/**
+ * THE BODY BOTH ACTIONS SHARE.
+ *
+ * `table` is a parameter of this PRIVATE helper and never of an exported
+ * action: the two public actions below each name their own table in their own
+ * source. A server action that takes its target table from its caller is one
+ * careless refactor away from taking it from a form, and this one updates
+ * rows holding strangers' contact details.
+ */
+async function markHandled(
+  table: "park_enquiries" | "crew_enquiries",
+  id: string,
+): Promise<{ ok: boolean; error?: string }> {
   const me = await assertOps();
   if (!me) return { ok: false, error: "Ops only." };
   if (!id) return { ok: false, error: "Nothing selected." };
 
   const { data, error } = await createServiceClient()
-    .from("park_enquiries")
+    .from(table)
     .update({ handled_at: new Date().toISOString(), handled_by: me.id })
     .eq("id", id)
     .is("handled_at", null)   // a second tap loses rather than restamping
@@ -32,4 +44,20 @@ export async function markEnquiryHandled(id: string): Promise<{ ok: boolean; err
 
   revalidatePath("/ops");
   return { ok: true };
+}
+
+export async function markEnquiryHandled(id: string): Promise<{ ok: boolean; error?: string }> {
+  return markHandled("park_enquiries", id);
+}
+
+/**
+ * MARK A CREW ENQUIRY ANSWERED (0205).
+ *
+ * Its own exported action rather than a table argument on the one above, for
+ * the reason written over `markHandled`. The stakes are higher on this table
+ * than on the park one: there is not one active, non-test crew on the
+ * platform, so every unanswered row here is a candidate for the first.
+ */
+export async function markCrewEnquiryHandled(id: string): Promise<{ ok: boolean; error?: string }> {
+  return markHandled("crew_enquiries", id);
 }

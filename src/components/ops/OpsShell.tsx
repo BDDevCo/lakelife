@@ -8,6 +8,7 @@ import { MessageBoard } from "./MessageBoard";
 import { CrewBoard } from "./CrewBoard";
 import { CrewCoverage } from "./CrewCoverage";
 import { ParkEnquiries } from "./ParkEnquiries";
+import { CrewEnquiries } from "./CrewEnquiries";
 import { NeedsAttention } from "./NeedsAttention";
 import { PlatformSettingsCard } from "./PlatformSettingsCard";
 import type { NeedsAttentionJob, PropertyPreferred } from "@/app/ops/dispatch-data";
@@ -19,6 +20,7 @@ import { PayoutQueue } from "./PayoutQueue";
 import type { PayoutQueue as PayoutQueueData } from "@/app/ops/payout-data";
 import type { CrewCoverage as Coverage } from "@/app/ops/crews-data";
 import type { ParkEnquiry } from "@/app/ops/parks-data";
+import type { CrewEnquiry } from "@/app/ops/crews-data";
 import type { OpsJob, ActiveVendor, MarginRow, LakeCondition, RouteSummary } from "@/app/ops/data";
 import type { OpsThread } from "@/app/ops/messages-data";
 import type { OpsCrew, SetupService } from "@/app/ops/crews-data";
@@ -74,6 +76,7 @@ export function OpsShell({
   setupServices,
   coverage,
   enquiries,
+  crewEnquiries,
   needsAttention,
   preferredJobIds,
   preferredProps,
@@ -98,6 +101,7 @@ export function OpsShell({
   setupServices: SetupService[];
   coverage: Coverage;
   enquiries: ParkEnquiry[];
+  crewEnquiries: CrewEnquiry[];
   needsAttention: NeedsAttentionJob[];
   preferredJobIds: string[];
   preferredProps: PropertyPreferred[];
@@ -200,6 +204,13 @@ export function OpsShell({
 
       {tab === "crews" && (
         <>
+          {/* ABOVE BOTH, and that order is the argument. The roster answers
+              "who have we got" and coverage answers "is that enough" — and
+              the true answer to the first is nobody, since every vendor on
+              production is a test account. Somebody who has asked to join is
+              the only thing on this tab that could change that, so they are
+              not scrolled past. */}
+          <CrewEnquiries enquiries={crewEnquiries} />
           {/* ABOVE the roster on purpose. The roster answers "who have we
               got"; this answers "is that enough", and the second question is
               the one nobody thinks to ask until a job is already stuck. */}

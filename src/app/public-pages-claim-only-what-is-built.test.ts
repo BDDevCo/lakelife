@@ -68,6 +68,10 @@ const PUBLIC_PAGES = [
   // door's lead card opens, and the page most likely to over-promise,
   // because it sells to the audience the business scales on.
   "for-homeowners/page.tsx",
+  // The crew's page (6 Dec 2026). It sells to contractors, who are the
+  // hardest audience to lie to and the one most likely to have been promised
+  // leads before — and it is the page most tempted to promise a payment.
+  "for-crews/page.tsx",
   // The product explainer (6 Dec 2026). It is the page most likely to drift
   // into promising things, because selling is its whole job — it describes
   // the seasonal pencil-in, the photo gate and who names the price.

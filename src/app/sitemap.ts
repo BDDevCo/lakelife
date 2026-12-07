@@ -25,6 +25,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // all until 6 Dec 2026 — only the front door's hero. Same weight as its
     // sibling because it is the same kind of page: the top of a funnel.
     { url: `${site}/for-homeowners`, changeFrequency: "weekly", priority: 0.9 },
+    // THE THIRD AUDIENCE. A crew looking for work searches for one, and until
+    // 6 Dec 2026 there was nothing on this domain for them to find. Same
+    // weight as the other two funnel tops; it is not in the top bar, which
+    // holds three links and measurably cannot hold a fourth, so the crawler
+    // and the explainer's own link are how it is reached.
+    { url: `${site}/for-crews`, changeFrequency: "weekly", priority: 0.9 },
     // The legal set is crawlable on purpose: A2P campaign vetting looks for a
     // public privacy policy and messaging-terms page, and "it exists but is
     // only linked from a modal" is how that check fails.

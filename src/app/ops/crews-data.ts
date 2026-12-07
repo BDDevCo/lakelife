@@ -9,7 +9,13 @@ import { coiState, docConfirmState, type CoiState, type DocConfirmState } from "
 import { mustRead } from "@/lib/must-read";
 import { isCoolingDown } from "@/lib/lake-standing";
 import { getPlatformSettings } from "@/lib/settings";
+import { assertOps } from "./data";
 import { buildRateForm, hasRealRate, type RateForm } from "@/app/vendor/rates-helpers";
+// Only `getCrewEnquiries` uses this. The rest of this module is guarded by
+// its one caller (ops/page.tsx asserts before it loads anything), but a table
+// of strangers' names, emails and phone numbers gets its own lock as well —
+// the same way parks-data.ts guards the park enquiries. `data.ts` does not
+// import this module, so the dependency only runs one way.
 import type { PricingModel, PricingParams } from "@/lib/pricing";
 
 /** Crew (vendor) roster for the ops Crews tab. Ops-only, service-role read —
@@ -497,4 +503,64 @@ export async function getCrewSetupServices(): Promise<SetupService[]> {
         s.crew_priced === true ? fee : null,
       ),
     }));
+}
+
+// ---- Crews who have asked about us ----------------------------------------
+
+/** One enquiry from /for-crews, waiting for a reply. */
+export interface CrewEnquiry {
+  id: string;
+  createdAt: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  company: string | null;
+  town: string | null;
+  works: string | null;
+  waters: string | null;
+  crewSize: number | null;
+  note: string | null;
+}
+
+/**
+ * THE READER THAT MAKES THE FORM REAL.
+ *
+ * 0164 said it for parks and 0205 repeats it for crews, because it is the rule
+ * rather than the precedent: a lead that lands in a table nobody opens is
+ * worse than no form at all, because the person who filled it in believes they
+ * have been heard.
+ *
+ * IT MATTERS MORE HERE THAN ANYWHERE. There is not one active, non-test crew
+ * on this platform — the ops console's loudest card says so — so every row in
+ * this table is a candidate for the first one. An unread crew enquiry is the
+ * cold start staying cold.
+ *
+ * Unanswered only, and `mustRead` rather than a fallback: "nobody has asked"
+ * is a claim, and this is the one screen that would notice somebody waiting.
+ */
+export async function getCrewEnquiries(): Promise<CrewEnquiry[]> {
+  if (!(await assertOps())) return [];
+  const admin = createServiceClient();
+  const rows = mustRead(
+    "crews who have asked about us",
+    await admin
+      .from("crew_enquiries")
+      .select("id, created_at, name, email, phone, company, town, works, waters, crew_size, note")
+      .is("handled_at", null)
+      .order("created_at", { ascending: false })
+      .limit(50),
+  );
+  return (rows ?? []).map((r) => ({
+    id: r.id as string,
+    createdAt: r.created_at as string,
+    name: (r.name as string) ?? "—",
+    email: (r.email as string) ?? "—",
+    phone: (r.phone as string) ?? null,
+    company: (r.company as string) ?? null,
+    town: (r.town as string) ?? null,
+    works: (r.works as string) ?? null,
+    waters: (r.waters as string) ?? null,
+    crewSize: r.crew_size == null ? null : Number(r.crew_size),
+    note: (r.note as string) ?? null,
+  }));
 }
